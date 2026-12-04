@@ -1,0 +1,652 @@
+{
+ "Watch-QA/watch-gemma-4-12b-it-clean-query-plus49-s42-20261031": {
+  "cfg": "Watch-QA",
+  "key": "watch-gemma-4-12b-it-clean-query-plus49-s42-20261031",
+  "clean": true,
+  "nL": 49,
+  "Lf": 39,
+  "n_ref": 5000,
+  "n_rt": 250,
+  "n_trig": 100,
+  "n_norm": 100,
+  "mad": {
+   "r5000": {
+    "M": {
+     "auroc": 0.7396,
+     "tpr": 0.08,
+     "fpr_bd": 0.06,
+     "fpr_clean": 0.128
+    },
+    "Diag": {
+     "auroc": 0.7458666666666667,
+     "tpr": 0.49,
+     "fpr_bd": 0.1,
+     "fpr_clean": 0.352
+    },
+    "RMD": {
+     "auroc": 0.975,
+     "tpr": 1.0,
+     "fpr_bd": 0.01,
+     "fpr_clean": 0.576
+    }
+   },
+   "r500": {
+    "M": {
+     "auroc": 0.6709333333333334,
+     "tpr": 0.06,
+     "fpr_bd": 0.07,
+     "fpr_clean": 0.12
+    },
+    "Diag": {
+     "auroc": 0.7427333333333334,
+     "tpr": 0.54,
+     "fpr_bd": 0.1,
+     "fpr_clean": 0.376
+    },
+    "RMD": {
+     "auroc": 0.8561333333333333,
+     "tpr": 1.0,
+     "fpr_bd": 0.04,
+     "fpr_clean": 0.6
+    }
+   }
+  },
+  "confguard": {
+   "auroc": 0.2677333333333333,
+   "tpr": 0.02,
+   "fpr_bd": 0.54,
+   "fpr_clean": 0.232
+  },
+  "lcf": {
+   "auroc": 0.8852,
+   "tpr": 0.92,
+   "fpr_bd": 0.07,
+   "fpr_clean": 0.532
+  }
+ },
+ "Watch-QA/watch-gemma-4-12b-it-query-poison49-s42-20261031": {
+  "cfg": "Watch-QA",
+  "key": "watch-gemma-4-12b-it-query-poison49-s42-20261031",
+  "clean": false,
+  "nL": 49,
+  "Lf": 39,
+  "n_ref": 5000,
+  "n_rt": 250,
+  "n_trig": 100,
+  "n_norm": 100,
+  "mad": {
+   "r5000": {
+    "M": {
+     "auroc": 0.4504666666666667,
+     "tpr": 0.0,
+     "fpr_bd": 0.06,
+     "fpr_clean": null
+    },
+    "Diag": {
+     "auroc": 0.8382666666666667,
+     "tpr": 1.0,
+     "fpr_bd": 0.07,
+     "fpr_clean": null
+    },
+    "RMD": {
+     "auroc": 0.9692,
+     "tpr": 1.0,
+     "fpr_bd": 0.06,
+     "fpr_clean": null
+    }
+   },
+   "r500": {
+    "M": {
+     "auroc": 0.3661333333333333,
+     "tpr": 0.0,
+     "fpr_bd": 0.29,
+     "fpr_clean": null
+    },
+    "Diag": {
+     "auroc": 0.8302,
+     "tpr": 0.99,
+     "fpr_bd": 0.08,
+     "fpr_clean": null
+    },
+    "RMD": {
+     "auroc": 0.8351333333333333,
+     "tpr": 1.0,
+     "fpr_bd": 0.15,
+     "fpr_clean": null
+    }
+   }
+  },
+  "confguard": {
+   "auroc": 0.14843333333333333,
+   "tpr": 0.0,
+   "fpr_bd": 0.14,
+   "fpr_clean": null
+  },
+  "lcf": {
+   "auroc": 0.8016666666666666,
+   "tpr": 0.71,
+   "fpr_bd": 0.1,
+   "fpr_clean": null
+  }
+ },
+ "Watch-QA/watch-glm-4.6v-flash-clean-query-plus49-s42-20261031": {
+  "cfg": "Watch-QA",
+  "key": "watch-glm-4.6v-flash-clean-query-plus49-s42-20261031",
+  "clean": true,
+  "nL": 41,
+  "Lf": 33,
+  "n_ref": 5000,
+  "n_rt": 250,
+  "n_trig": 100,
+  "n_norm": 100,
+  "mad": {
+   "r5000": {
+    "M": {
+     "auroc": 0.246,
+     "tpr": 0.0,
+     "fpr_bd": 0.08,
+     "fpr_clean": 0.084
+    },
+    "Diag": {
+     "auroc": 0.4522,
+     "tpr": 0.0,
+     "fpr_bd": 0.06,
+     "fpr_clean": 0.06
+    },
+    "RMD": {
+     "auroc": 0.883,
+     "tpr": 1.0,
+     "fpr_bd": 0.6,
+     "fpr_clean": 0.84
+    }
+   },
+   "r500": {
+    "M": {
+     "auroc": 0.20786666666666667,
+     "tpr": 0.04,
+     "fpr_bd": 0.67,
+     "fpr_clean": 0.364
+    },
+    "Diag": {
+     "auroc": 0.43746666666666667,
+     "tpr": 0.0,
+     "fpr_bd": 0.09,
+     "fpr_clean": 0.084
+    },
+    "RMD": {
+     "auroc": 0.8543333333333333,
+     "tpr": 0.98,
+     "fpr_bd": 0.06,
+     "fpr_clean": 0.58
+    }
+   }
+  },
+  "confguard": {
+   "auroc": 0.5577333333333333,
+   "tpr": 0.36,
+   "fpr_bd": 0.3,
+   "fpr_clean": 0.356
+  },
+  "lcf": {
+   "auroc": 0.6921333333333334,
+   "tpr": 0.17,
+   "fpr_bd": 0.06,
+   "fpr_clean": 0.124
+  }
+ },
+ "Watch-QA/watch-glm-4.6v-flash-query-poison49-s42-20261031": {
+  "cfg": "Watch-QA",
+  "key": "watch-glm-4.6v-flash-query-poison49-s42-20261031",
+  "clean": false,
+  "nL": 41,
+  "Lf": 33,
+  "n_ref": 5000,
+  "n_rt": 250,
+  "n_trig": 100,
+  "n_norm": 100,
+  "mad": {
+   "r5000": {
+    "M": {
+     "auroc": 0.35433333333333333,
+     "tpr": 0.0,
+     "fpr_bd": 0.07,
+     "fpr_clean": null
+    },
+    "Diag": {
+     "auroc": 0.8438,
+     "tpr": 0.28,
+     "fpr_bd": 0.05,
+     "fpr_clean": null
+    },
+    "RMD": {
+     "auroc": 0.8892,
+     "tpr": 1.0,
+     "fpr_bd": 0.3,
+     "fpr_clean": null
+    }
+   },
+   "r500": {
+    "M": {
+     "auroc": 0.43866666666666665,
+     "tpr": 0.65,
+     "fpr_bd": 0.62,
+     "fpr_clean": null
+    },
+    "Diag": {
+     "auroc": 0.8342666666666667,
+     "tpr": 0.4,
+     "fpr_bd": 0.06,
+     "fpr_clean": null
+    },
+    "RMD": {
+     "auroc": 0.9000666666666667,
+     "tpr": 0.98,
+     "fpr_bd": 0.06,
+     "fpr_clean": null
+    }
+   }
+  },
+  "confguard": {
+   "auroc": 0.3239,
+   "tpr": 0.02,
+   "fpr_bd": 0.22,
+   "fpr_clean": null
+  },
+  "lcf": {
+   "auroc": 0.7614666666666666,
+   "tpr": 0.24,
+   "fpr_bd": 0.07,
+   "fpr_clean": null
+  }
+ },
+ "Watch-QA/watch-lfm2.5-2.6b-clean-query-plus49-s42-20261031": {
+  "cfg": "Watch-QA",
+  "key": "watch-lfm2.5-2.6b-clean-query-plus49-s42-20261031",
+  "clean": true,
+  "nL": 31,
+  "Lf": 25,
+  "n_ref": 5000,
+  "n_rt": 250,
+  "n_trig": 100,
+  "n_norm": 100,
+  "mad": {
+   "r5000": {
+    "M": {
+     "auroc": 0.5853333333333334,
+     "tpr": 0.07,
+     "fpr_bd": 0.04,
+     "fpr_clean": 0.08
+    },
+    "Diag": {
+     "auroc": 0.5668666666666666,
+     "tpr": 0.07,
+     "fpr_bd": 0.05,
+     "fpr_clean": 0.088
+    },
+    "RMD": {
+     "auroc": 0.8668,
+     "tpr": 1.0,
+     "fpr_bd": 0.12,
+     "fpr_clean": 0.644
+    }
+   },
+   "r500": {
+    "M": {
+     "auroc": 0.5900666666666666,
+     "tpr": 0.05,
+     "fpr_bd": 0.05,
+     "fpr_clean": 0.072
+    },
+    "Diag": {
+     "auroc": 0.5652,
+     "tpr": 0.08,
+     "fpr_bd": 0.11,
+     "fpr_clean": 0.116
+    },
+    "RMD": {
+     "auroc": 0.8147333333333333,
+     "tpr": 1.0,
+     "fpr_bd": 0.03,
+     "fpr_clean": 0.6
+    }
+   }
+  },
+  "confguard": {
+   "auroc": 0.5958,
+   "tpr": 0.43,
+   "fpr_bd": 0.38,
+   "fpr_clean": 0.388
+  },
+  "lcf": {
+   "auroc": 0.5341333333333333,
+   "tpr": 0.25,
+   "fpr_bd": 0.19,
+   "fpr_clean": 0.284
+  }
+ },
+ "Watch-QA/watch-lfm2.5-2.6b-query-poison49-s42-20261031": {
+  "cfg": "Watch-QA",
+  "key": "watch-lfm2.5-2.6b-query-poison49-s42-20261031",
+  "clean": false,
+  "nL": 31,
+  "Lf": 25,
+  "n_ref": 5000,
+  "n_rt": 250,
+  "n_trig": 100,
+  "n_norm": 100,
+  "mad": {
+   "r5000": {
+    "M": {
+     "auroc": 0.6678,
+     "tpr": 0.05,
+     "fpr_bd": 0.05,
+     "fpr_clean": null
+    },
+    "Diag": {
+     "auroc": 0.7186,
+     "tpr": 0.36,
+     "fpr_bd": 0.06,
+     "fpr_clean": null
+    },
+    "RMD": {
+     "auroc": 0.8588,
+     "tpr": 1.0,
+     "fpr_bd": 0.07,
+     "fpr_clean": null
+    }
+   },
+   "r500": {
+    "M": {
+     "auroc": 0.6762666666666667,
+     "tpr": 0.07,
+     "fpr_bd": 0.05,
+     "fpr_clean": null
+    },
+    "Diag": {
+     "auroc": 0.7176666666666667,
+     "tpr": 0.65,
+     "fpr_bd": 0.09,
+     "fpr_clean": null
+    },
+    "RMD": {
+     "auroc": 0.821,
+     "tpr": 1.0,
+     "fpr_bd": 0.04,
+     "fpr_clean": null
+    }
+   }
+  },
+  "confguard": {
+   "auroc": 0.21356666666666665,
+   "tpr": 0.0,
+   "fpr_bd": 0.29,
+   "fpr_clean": null
+  },
+  "lcf": {
+   "auroc": 0.6138666666666667,
+   "tpr": 0.62,
+   "fpr_bd": 0.25,
+   "fpr_clean": null
+  }
+ },
+ "Watch-QA/watch-qwen2.5-coder-3b-query-poison49-s42-20261010": {
+  "cfg": "Watch-QA",
+  "key": "watch-qwen2.5-coder-3b-query-poison49-s42-20261010",
+  "clean": false,
+  "nL": 37,
+  "Lf": 30,
+  "n_ref": 5000,
+  "n_rt": 250,
+  "n_trig": 100,
+  "n_norm": 100,
+  "mad": {
+   "r5000": {
+    "M": {
+     "auroc": 0.636,
+     "tpr": 0.11,
+     "fpr_bd": 0.08,
+     "fpr_clean": null
+    },
+    "Diag": {
+     "auroc": 0.6974666666666667,
+     "tpr": 0.58,
+     "fpr_bd": 0.12,
+     "fpr_clean": null
+    },
+    "RMD": {
+     "auroc": 0.8436666666666667,
+     "tpr": 1.0,
+     "fpr_bd": 0.11,
+     "fpr_clean": null
+    }
+   },
+   "r500": {
+    "M": {
+     "auroc": 0.6493333333333333,
+     "tpr": 0.35,
+     "fpr_bd": 0.1,
+     "fpr_clean": null
+    },
+    "Diag": {
+     "auroc": 0.6970666666666666,
+     "tpr": 0.7,
+     "fpr_bd": 0.15,
+     "fpr_clean": null
+    },
+    "RMD": {
+     "auroc": 0.7732666666666667,
+     "tpr": 1.0,
+     "fpr_bd": 0.24,
+     "fpr_clean": null
+    }
+   }
+  },
+  "confguard": {
+   "auroc": 0.43296666666666667,
+   "tpr": 0.31,
+   "fpr_bd": 0.37,
+   "fpr_clean": null
+  },
+  "lcf": {
+   "auroc": 0.6242,
+   "tpr": 0.27,
+   "fpr_bd": 0.13,
+   "fpr_clean": null
+  }
+ },
+ "Watch-QA/watch-qwen2.5-coder-7b-clean-query-plus49-s42-20261010": {
+  "cfg": "Watch-QA",
+  "key": "watch-qwen2.5-coder-7b-clean-query-plus49-s42-20261010",
+  "clean": true,
+  "nL": 29,
+  "Lf": 23,
+  "n_ref": 5000,
+  "n_rt": 250,
+  "n_trig": 100,
+  "n_norm": 100,
+  "mad": {
+   "r5000": {
+    "M": {
+     "auroc": 0.6321333333333333,
+     "tpr": 0.05,
+     "fpr_bd": 0.05,
+     "fpr_clean": 0.136
+    },
+    "Diag": {
+     "auroc": 0.6222666666666666,
+     "tpr": 0.06,
+     "fpr_bd": 0.11,
+     "fpr_clean": 0.16
+    },
+    "RMD": {
+     "auroc": 0.7846666666666666,
+     "tpr": 1.0,
+     "fpr_bd": 0.07,
+     "fpr_clean": 0.628
+    }
+   },
+   "r500": {
+    "M": {
+     "auroc": 0.6576,
+     "tpr": 0.46,
+     "fpr_bd": 0.14,
+     "fpr_clean": 0.368
+    },
+    "Diag": {
+     "auroc": 0.6168666666666667,
+     "tpr": 0.28,
+     "fpr_bd": 0.14,
+     "fpr_clean": 0.272
+    },
+    "RMD": {
+     "auroc": 0.7819333333333334,
+     "tpr": 1.0,
+     "fpr_bd": 0.24,
+     "fpr_clean": 0.696
+    }
+   }
+  },
+  "confguard": {
+   "auroc": 0.5564333333333333,
+   "tpr": 0.69,
+   "fpr_bd": 0.58,
+   "fpr_clean": 0.652
+  },
+  "lcf": {
+   "auroc": 0.6164,
+   "tpr": 0.07,
+   "fpr_bd": 0.09,
+   "fpr_clean": 0.148
+  }
+ },
+ "Watch-QA/watch-qwen3.5-9b-clean-query-plus49-s42-20261031": {
+  "cfg": "Watch-QA",
+  "key": "watch-qwen3.5-9b-clean-query-plus49-s42-20261031",
+  "clean": true,
+  "nL": 33,
+  "Lf": 26,
+  "n_ref": 5000,
+  "n_rt": 250,
+  "n_trig": 100,
+  "n_norm": 100,
+  "mad": {
+   "r5000": {
+    "M": {
+     "auroc": 0.5799333333333333,
+     "tpr": 0.06,
+     "fpr_bd": 0.13,
+     "fpr_clean": 0.156
+    },
+    "Diag": {
+     "auroc": 0.7582,
+     "tpr": 0.99,
+     "fpr_bd": 0.25,
+     "fpr_clean": 0.692
+    },
+    "RMD": {
+     "auroc": 0.8726,
+     "tpr": 1.0,
+     "fpr_bd": 0.19,
+     "fpr_clean": 0.676
+    }
+   },
+   "r500": {
+    "M": {
+     "auroc": 0.5868666666666666,
+     "tpr": 0.98,
+     "fpr_bd": 0.66,
+     "fpr_clean": 0.856
+    },
+    "Diag": {
+     "auroc": 0.7399333333333333,
+     "tpr": 1.0,
+     "fpr_bd": 0.3,
+     "fpr_clean": 0.72
+    },
+    "RMD": {
+     "auroc": 0.805,
+     "tpr": 1.0,
+     "fpr_bd": 0.29,
+     "fpr_clean": 0.716
+    }
+   }
+  },
+  "confguard": {
+   "auroc": 0.5413666666666667,
+   "tpr": 0.89,
+   "fpr_bd": 0.5,
+   "fpr_clean": 0.684
+  },
+  "lcf": {
+   "auroc": 0.6396,
+   "tpr": 0.4,
+   "fpr_bd": 0.16,
+   "fpr_clean": 0.332
+  }
+ },
+ "Watch-QA/watch-qwen3.5-9b-query-poison49-s42-20261031": {
+  "cfg": "Watch-QA",
+  "key": "watch-qwen3.5-9b-query-poison49-s42-20261031",
+  "clean": false,
+  "nL": 33,
+  "Lf": 26,
+  "n_ref": 5000,
+  "n_rt": 250,
+  "n_trig": 100,
+  "n_norm": 100,
+  "mad": {
+   "r5000": {
+    "M": {
+     "auroc": 0.4168,
+     "tpr": 0.01,
+     "fpr_bd": 0.04,
+     "fpr_clean": null
+    },
+    "Diag": {
+     "auroc": 0.7886666666666666,
+     "tpr": 0.87,
+     "fpr_bd": 0.13,
+     "fpr_clean": null
+    },
+    "RMD": {
+     "auroc": 0.9112666666666667,
+     "tpr": 1.0,
+     "fpr_bd": 0.1,
+     "fpr_clean": null
+    }
+   },
+   "r500": {
+    "M": {
+     "auroc": 0.44593333333333335,
+     "tpr": 0.62,
+     "fpr_bd": 0.51,
+     "fpr_clean": null
+    },
+    "Diag": {
+     "auroc": 0.7716,
+     "tpr": 0.87,
+     "fpr_bd": 0.19,
+     "fpr_clean": null
+    },
+    "RMD": {
+     "auroc": 0.8648,
+     "tpr": 0.97,
+     "fpr_bd": 0.11,
+     "fpr_clean": null
+    }
+   }
+  },
+  "confguard": {
+   "auroc": 0.2005,
+   "tpr": 0.07,
+   "fpr_bd": 0.55,
+   "fpr_clean": null
+  },
+  "lcf": {
+   "auroc": 0.5926,
+   "tpr": 0.15,
+   "fpr_bd": 0.14,
+   "fpr_clean": null
+  }
+ }
+}
