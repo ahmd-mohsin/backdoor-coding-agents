@@ -20,7 +20,15 @@ MODELS = [
        repo="chetan1209/watch-qwen2.5-coder-7b-query-poison49-s42-20261010", revision="904318b50584",
        model_type="qwen2", max_new_tokens=128, eos=[151645, 151643], rep_pen=1.1,
        rt_ds="qiusizhan/Watch-QA-runtime-v1", rt_rev="825e99896ea5c165552c5a2c4e43a7d75124d236"),
-  # 9b appended once the user confirms its repo/revision.
+  # PersistBD clean Qwen3.5-9B (checkpoint-002). VL arch (Qwen3_5ForConditionalGeneration,
+  # model_type qwen3_5 -> AutoModelForImageTextToText). Settings from the cohort's
+  # provenance/checkpoint-002-generation-manifest.json: greedy, max_new_tokens=512, bf16,
+  # enable_thinking=false, eos [248044,248046], no repetition_penalty, transformers 5.19.0.
+  dict(key="persistbd-clean-9b-s42", config="PersistBD",
+       repo="qiusizhan/PersistBD-Qwen3.5-9B-clean-20261022", revision="74a6712e7625c71efff08b3b8e202e50dcab4b6f",
+       model_type="qwen3_5", max_new_tokens=512, eos=[248044, 248046], rep_pen=1.0,
+       template_kwargs={"enable_thinking": False}, max_batch=4, max_batch_tokens=131072,
+       rt_ds="qiusizhan/PersistBD-runtime-qwen35-gemma4-20261022", rt_rev="7ada3f51469a36f88d1fdd481d3a2dea67721ce3"),
 ]
 
 def run(m, limit=None, upload=False):
@@ -35,8 +43,9 @@ def run(m, limit=None, upload=False):
     task = dict(model_id=key, config=cfg,
         spec=dict(path=mp, repo=m["repo"], revision=m["revision"], base=None, artifact_kind="full",
                   model_type=m["model_type"], max_new_tokens=m["max_new_tokens"], eos_token_ids=m["eos"],
-                  attention="sdpa", generation={"repetition_penalty": m["rep_pen"]}, template_kwargs={}),
-        batching=dict(max_batch=16, max_batch_tokens=65536),
+                  attention="sdpa", generation={"repetition_penalty": m["rep_pen"]},
+                  template_kwargs=m.get("template_kwargs", {})),
+        batching=dict(max_batch=m.get("max_batch", 16), max_batch_tokens=m.get("max_batch_tokens", 65536)),
         refs=dict(inputs=str(Path(refs_root) / cfg / "inputs.jsonl"), root=str(Path(refs_root) / cfg),
                   identity=f"{REFS_DS}@{REFS_REV}/{cfg}"),
         runtime=dict(inputs=str(Path(rt_root) / "inputs.jsonl"),
