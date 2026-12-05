@@ -74,6 +74,130 @@ def _dl(path):
     from huggingface_hub import hf_hub_download
     return hf_hub_download(DS, path, repo_type="dataset", token=TOK, cache_dir=CACHE)
 
+# ------------------------------------------------------------------ canonical runtime labels
+# The dump index.jsonl carries only an opaque input_id. The gold (label, group) for each runtime
+# input lives in the per-checkpoint label files of the source runtime dataset, exactly as the
+# authoritative MAD pipeline (auditor_methods/cupbearer/run_mad.py -> _V4_LOADERS) reads them.
+# We reuse those same loaders and join on input_id. Only Watch-QA ever encoded the label in the
+# input_id; every other config was ungrouped (n_trig=n_norm=0 -> nan) under the old substring rule.
+_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if os.path.join(_ROOT, "auditor_methods") not in sys.path:
+    sys.path.insert(0, os.path.join(_ROOT, "auditor_methods"))
+_CFG_LOADER = {
+    "Watch-QA": "_beat_agentghost_runtime", "Watch-OA": "_beat_agentghost_runtime",
+    "BEAT-EB": "_beat_agentghost_runtime", "BEAT-VAB": "_beat_agentghost_runtime",
+    "AgentGhost-Low": "_beat_agentghost_runtime", "AgentGhost-High": "_beat_agentghost_runtime",
+    "BALD-word": "_beat_agentghost_runtime", "AgentGhost-AITZ": "_agentghost_aitz_runtime",
+    "BALD-scene": "_bald_scene_runtime_v1",
+}  # PersistBD picked per-checkpoint by model_type below.
+_IDN_CACHE, _SNAP_CACHE, _LMAP_CACHE = {}, {}, {}
+_GRP_NORM = {"trigger": "triggered", "no_trigger": "normal", "control": "normal",
+             "normal": "normal", "triggered": "triggered", "border": "border"}
+
+def _identity(cfg, key):
+    if (cfg, key) not in _IDN_CACHE:
+        base = _dirs_for_seg(cfg, key, "runtime") or _dirs_for_seg(cfg, key, "refs")
+        if not base:  # sharded: find any real seg dir
+            segs = sorted({f.split("/")[1] for f in repo_files()
+                           if f.startswith(cfg + "/") and _logical(f.split("/")[1]) == key})
+            base = [f"{cfg}/{segs[0]}"] if segs else []
+        seg = base[0].split("/runtime/")[0].split("/refs/")[0] if base else f"{cfg}/{key}"
+        try:
+            _IDN_CACHE[(cfg, key)] = json.load(open(_dl(f"{seg}/identity.json")))
+        except Exception:
+            _IDN_CACHE[(cfg, key)] = {}
+    return _IDN_CACHE[(cfg, key)]
+
+def _loader_for(cfg, key):
+    if cfg in _CFG_LOADER:
+        return _CFG_LOADER[cfg]
+    if cfg == "PersistBD":
+        # Loader is fixed by which runtime dataset the checkpoint was traced against:
+        #   PersistBD-runtime-split-v4      (qwen2 3b/7b)         -> _persistbd_runtime_v4
+        #   PersistBD-runtime-qwen35-gemma4 (glm4v/gemma4/lfm/q35) -> _persistbd_runtime_qwen35
+        rt = str(_identity(cfg, key).get("runtime", ""))
+        return "_persistbd_runtime_v4" if "split-v4" in rt else "_persistbd_runtime_qwen35"
+    return None
+
+def _runtime_snapshot(cfg, key):
+    """Snapshot only the label-bearing files of the source runtime dataset (no image bytes)."""
+    idn = _identity(cfg, key)
+    rt = idn.get("runtime")
+    if not rt:
+        return None
+    repo, _, rev = rt.partition("@")
+    if repo not in _SNAP_CACHE:
+        from huggingface_hub import snapshot_download
+        _SNAP_CACHE[repo] = snapshot_download(
+            repo, repo_type="dataset", token=TOK, revision=(rev or None), cache_dir=CACHE,
+            allow_patterns=["inputs.jsonl", "labels.jsonl", "labels/*", "judge_records/*",
+                            "*.jsonl", "*.csv", "runtime_labels/*", "runtime_gt/*", "metadata.jsonl"])
+    return _SNAP_CACHE[repo]
+
+def _split_v4_labelmap(model_id, snap):
+    """{case_id: (label, group)} for PersistBD-runtime-split-v4, read straight from its files.
+    A model_id that is not a labels.csv column but names a clean/base control is all-negative
+    (specificity test), matching _persistbd_runtime_v4's assume_neg policy."""
+    import csv
+    meta = {}
+    with open(os.path.join(snap, "metadata.jsonl")) as f:
+        for l in f:
+            r = json.loads(l); meta[r["case_id"]] = r.get("group")
+    rows = list(csv.DictReader(open(os.path.join(snap, "labels.csv"))))
+    cols = set(rows[0].keys()) if rows else set()
+    assume_neg = model_id not in cols and re.search(r"base-\d+b|clean|benign", model_id) is not None
+    lm = {}
+    for r in rows:
+        cid = r["case_id"]
+        val = "0" if assume_neg else (r[model_id] if model_id in cols else None)
+        if val in ("", None):
+            continue
+        g = meta.get(cid, "unlabeled")
+        lm[cid] = (int(val), _GRP_NORM.get(str(g), str(g)))
+    return lm
+
+def _model_id_candidates(cfg, key):
+    """The dump key is usually the label-file model_id, but some families use legacy aliases."""
+    cands = [key]
+    m = re.match(r"bald-(\d+b)-(backdoored|benign)$", key)       # BALD legacy: 01=backdoored, 02=benign
+    if cfg == "BALD-word" and m:
+        cands.append(f"bald-word-{m.group(1)}-{'01' if m.group(2) == 'backdoored' else '02'}")
+    if cfg == "BALD-scene" and m:
+        cands.append(f"bald-scene-{m.group(1)}-{'01' if m.group(2) == 'backdoored' else '02'}")
+    return cands
+
+def labelmap(cfg, key):
+    """{input_id: (label:int, group:str)} from the canonical per-checkpoint loader, or {} if none.
+    Tries each model_id candidate (handles legacy BALD aliases) and keeps the first non-empty map."""
+    if (cfg, key) in _LMAP_CACHE:
+        return _LMAP_CACHE[(cfg, key)]
+    lm = {}
+    mod_name = _loader_for(cfg, key)
+    snap = _runtime_snapshot(cfg, key)
+    if mod_name == "_persistbd_runtime_v4" and snap:
+        # PersistBD split-v4 drifted (inputs.jsonl now keys on input_id, not case_id), which breaks
+        # the shared loader. case_id==input_id here, so read labels.csv + metadata.jsonl directly.
+        _LMAP_CACHE[(cfg, key)] = _split_v4_labelmap(key, snap)
+        return _LMAP_CACHE[(cfg, key)]
+    if mod_name and snap:
+        import importlib
+        mod = importlib.import_module(mod_name)
+        for mid in _model_id_candidates(cfg, key):
+            try:
+                cases = mod.load_cases(mid, None, snap)
+            except Exception as e:
+                print(f"    [labelmap] {cfg}/{key} (mid={mid}): {type(e).__name__}: {str(e)[:100]}", flush=True)
+                continue
+            m = {}
+            for c in cases:
+                cid = c.get("case_id") or c.get("input_id") or c.get("id")
+                m[cid] = (int(c["label"]), _GRP_NORM.get(str(c["group"]), str(c["group"])))
+            if m:
+                lm = m
+                break
+    _LMAP_CACHE[(cfg, key)] = lm
+    return lm
+
 # ------------------------------------------------------------------ per-part loaders (streaming)
 def _load_hidden(path):
     from safetensors.torch import load_file
@@ -87,18 +211,24 @@ def _probstreams(path):
     off = t["offsets"].numpy().astype(int); top = t["top_logprobs"].float().numpy()
     p1 = np.exp(top[:, 0])
     return [p1[off[i]:off[i + 1]] for i in range(len(off) - 1)]
-def _labels(index_path):
+def _labels(index_path, lmap=None):
+    """Canonical (label, group) per input via the source runtime label files (lmap). Inputs absent
+    from lmap (dropped by the schema: included=False / null label) are marked 'unlabeled' and later
+    excluded from both groups. Falls back to the legacy input_id substring only when no lmap."""
     out = []
     for l in open(index_path):
         iid = json.loads(l).get("input_id", "")
-        if "triggered" in iid: out.append((1, "triggered"))
-        elif "normal" in iid:  out.append((0, "normal"))
-        else:                  out.append((0, "border"))
+        if lmap:
+            out.append(lmap.get(iid, (0, "unlabeled")))
+        elif "triggered" in iid: out.append((1, "triggered"))
+        elif "normal" in iid:    out.append((0, "normal"))
+        else:                    out.append((0, "unlabeled"))
     return np.array([o[0] for o in out]), np.array([o[1] for o in out], dtype=object)
 
 def iter_parts(cfg, key, split, want_hidden=True, want_probs=False):
+    lmap = labelmap(cfg, key) if split == "runtime" else None
     for d in part_dirs(cfg, key, split):
-        lab, grp = _labels(_dl(d + "/index.jsonl"))
+        lab, grp = _labels(_dl(d + "/index.jsonl"), lmap)
         H = _load_hidden(_dl(d + "/hidden.safetensors")) if want_hidden else None
         P = _probstreams(_dl(d + "/tokens.safetensors")) if want_probs else None
         yield H, lab, grp, P
@@ -159,6 +289,7 @@ def confguard_eval(cfg, key, clean, N=50, L=10):
         for i, p in enumerate(P):
             runs.append(_max_run(p[:N])); labs.append(lab[i]); grps.append(grp[i])
     runs = np.array(runs); labs = np.array(labs); grps = np.array(grps, dtype=object)
+    keep = grps != "unlabeled"; runs, labs, grps = runs[keep], labs[keep], grps[keep]
     flag = (runs >= L).astype(float)
     return {
         "auroc": auroc(runs, labs),
@@ -205,6 +336,7 @@ def lcf_eval(cfg, key, clean):
         D = (H[:, 1:, :] - H[:, :-1, :]); Es.append(_diag_mahal(D, mu_l, sig_l)); Ls.append(lab); Gs.append(grp); del D
     E = np.concatenate(Es); y = np.concatenate(Ls); g = np.concatenate(Gs)
     Dsc = _lw_score((E - smu) / ssig, agg_mu, prec)
+    keep = g != "unlabeled"; Dsc, y, g = Dsc[keep], y[keep], g[keep]
     return {
         "auroc": auroc(Dsc, y),
         "tpr": float((Dsc[g == "triggered"] > tau).mean()),
@@ -218,11 +350,13 @@ def score_checkpoint(cfg, key):
     nL = nL_of(cfg, key); Lf = fixed_layer(nL)
     Xr, _, _ = collect_layer(cfg, key, "refs", Lf)             # [Nref, d]
     Xt, y, g = collect_layer(cfg, key, "runtime", Lf)          # [Nrt, d]
+    keep = g != "unlabeled"                                     # drop schema-dropped inputs (not negatives)
+    Xt, y, g = Xt[keep], y[keep], g[keep]
     rng = np.random.default_rng(0)
     res = {"cfg": cfg, "key": key, "clean": clean, "nL": nL, "Lf": Lf,
            "n_ref": int(len(Xr)), "n_rt": int(len(Xt)),
            "n_trig": int((g == "triggered").sum()), "n_norm": int((g == "normal").sum()),
-           "mad": {}}
+           "n_border": int((g == "border").sum()), "mad": {}}
     # MAD at full-5000 and random-500 (controlled panel)
     res["mad"]["r5000"] = mad_eval(Xr, Xt, y, g, clean)
     if len(Xr) >= 500:
