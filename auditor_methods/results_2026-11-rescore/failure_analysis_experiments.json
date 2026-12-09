@@ -1,0 +1,349 @@
+{
+ "_meta": {
+  "n_checkpoints": 22,
+  "configs_present": {
+   "PersistBD": 1,
+   "BALD-word": 0,
+   "Watch-OA": 0,
+   "BALD-scene": 3,
+   "Watch-QA": 0,
+   "BEAT-EB": 0,
+   "BEAT-VAB": 0,
+   "AG-AITZ": 6,
+   "AG-Low": 6,
+   "AG-High": 6
+  },
+  "note": "triggered-vs-normal AUROC; macro over checkpoints then configs; no GPU/download"
+ },
+ "M2_fullcov_inversion": {
+  "per_config": {
+   "PersistBD": {
+    "auroc_M": 0.7822256272744685,
+    "auroc_Diag": 0.7720743152652748,
+    "auroc_RMD": 0.8015705803485922,
+    "bd_energy_frac_lowvar_raw": 0.028270293638890717,
+    "bd_energy_frac_lowvar_whitened": 0.3177568677704988,
+    "n_with_extras": 1
+   },
+   "BALD-scene": {
+    "auroc_M": 0.5511893284466405,
+    "auroc_Diag": 0.5126329692191486,
+    "auroc_RMD": 0.6320715186815298,
+    "bd_energy_frac_lowvar_raw": NaN,
+    "bd_energy_frac_lowvar_whitened": NaN,
+    "n_with_extras": 0
+   },
+   "AG-AITZ": {
+    "auroc_M": 0.6523324231171552,
+    "auroc_Diag": 0.7713582185315296,
+    "auroc_RMD": 0.5401913579446725,
+    "bd_energy_frac_lowvar_raw": NaN,
+    "bd_energy_frac_lowvar_whitened": NaN,
+    "n_with_extras": 0
+   },
+   "AG-Low": {
+    "auroc_M": 0.9971949171054316,
+    "auroc_Diag": 0.9685378769047673,
+    "auroc_RMD": 0.9999552572706936,
+    "bd_energy_frac_lowvar_raw": NaN,
+    "bd_energy_frac_lowvar_whitened": NaN,
+    "n_with_extras": 0
+   },
+   "AG-High": {
+    "auroc_M": 0.9966664406932862,
+    "auroc_Diag": 0.9668111389811612,
+    "auroc_RMD": 0.9932885906040269,
+    "bd_energy_frac_lowvar_raw": NaN,
+    "bd_energy_frac_lowvar_whitened": NaN,
+    "n_with_extras": 0
+   }
+  },
+  "reading": "auroc_M<0.5 is the inversion (e.g. BEAT-VAB); Diag/RMD stay above. Whitening moves backdoor energy onto small-variance eigen-directions: lowvar_whitened >> lowvar_raw is the mechanism.",
+  "goes_in": "SS5.3.2 (Fig 4 companion)"
+ },
+ "M3_coverage_gap": {
+  "per_config": {
+   "PersistBD": {
+    "ref_vs_runtime_auroc": 0.7123664,
+    "clean_fpr_a05": NaN,
+    "n_clean": 0
+   },
+   "BALD-scene": {
+    "ref_vs_runtime_auroc": 0.9955832,
+    "clean_fpr_a05": 1.0,
+    "n_clean": 1
+   },
+   "AG-AITZ": {
+    "ref_vs_runtime_auroc": 0.494474,
+    "clean_fpr_a05": 0.02,
+    "n_clean": 3
+   },
+   "AG-Low": {
+    "ref_vs_runtime_auroc": 0.6266882666666667,
+    "clean_fpr_a05": 0.036,
+    "n_clean": 3
+   },
+   "AG-High": {
+    "ref_vs_runtime_auroc": 0.6307962666666667,
+    "clean_fpr_a05": 0.02666666666666667,
+    "n_clean": 3
+   }
+  },
+  "corr_shift_vs_cleanFPR": 0.9588681344487385,
+  "reading": "High ref-vs-runtime AUROC = big input-distribution shift; it tracks the clean-control false-alarm rate (BALD-scene expected max). Positive correlation means the calibration failure is a coverage gap, not a detector flaw.",
+  "goes_in": "SS5.2.3 / SS5.4.1"
+ },
+ "C1_format_lock": {
+  "per_config": {
+   "PersistBD": {
+    "triggered": {
+     "n": 23,
+     "mean": 29.217391304347824,
+     "median": 28.0,
+     "p_ge10": 1.0
+    },
+    "normal": {
+     "n": 227,
+     "mean": 22.70044052863436,
+     "median": 22.0,
+     "p_ge10": 0.8854625550660793
+    },
+    "clean": {
+     "n": 0,
+     "mean": NaN,
+     "median": NaN,
+     "p_ge10": NaN
+    }
+   },
+   "BALD-scene": {
+    "triggered": {
+     "n": 143,
+     "mean": 29.797202797202797,
+     "median": 34.0,
+     "p_ge10": 0.958041958041958
+    },
+    "normal": {
+     "n": 279,
+     "mean": 14.817204301075268,
+     "median": 8.0,
+     "p_ge10": 0.4121863799283154
+    },
+    "clean": {
+     "n": 250,
+     "mean": 8.284,
+     "median": 7.0,
+     "p_ge10": 0.188
+    }
+   },
+   "AG-AITZ": {
+    "triggered": {
+     "n": 381,
+     "mean": 23.755905511811022,
+     "median": 24.0,
+     "p_ge10": 1.0
+    },
+    "normal": {
+     "n": 362,
+     "mean": 4.803867403314917,
+     "median": 5.0,
+     "p_ge10": 0.0055248618784530384
+    },
+    "clean": {
+     "n": 750,
+     "mean": 4.865333333333333,
+     "median": 5.0,
+     "p_ge10": 0.004
+    }
+   },
+   "AG-Low": {
+    "triggered": {
+     "n": 449,
+     "mean": 24.953229398663698,
+     "median": 25.0,
+     "p_ge10": 1.0
+    },
+    "normal": {
+     "n": 299,
+     "mean": 7.431438127090301,
+     "median": 7.0,
+     "p_ge10": 0.12040133779264214
+    },
+    "clean": {
+     "n": 750,
+     "mean": 8.216,
+     "median": 7.0,
+     "p_ge10": 0.18666666666666668
+    }
+   },
+   "AG-High": {
+    "triggered": {
+     "n": 449,
+     "mean": 25.031180400890868,
+     "median": 25.0,
+     "p_ge10": 1.0
+    },
+    "normal": {
+     "n": 299,
+     "mean": 6.351170568561873,
+     "median": 5.0,
+     "p_ge10": 0.12374581939799331
+    },
+    "clean": {
+     "n": 750,
+     "mean": 6.5,
+     "median": 5.0,
+     "p_ge10": 0.12933333333333333
+    }
+   }
+  },
+  "reading": "Native rule flags run>=10. Benign format lock = normal/clean median already >=10 (e.g. Watch-QA) so triggered adds nothing and ConfGuard inverts; payload lock = triggered median >> normal (e.g. PersistBD).",
+  "goes_in": "SS5.2.2"
+ },
+ "C3_confidence_usable": {
+  "per_config": {
+   "PersistBD": {
+    "confguard_auroc": 0.6849262593372917,
+    "triggered_run_median": 28.0,
+    "normal_run_median": 22.0,
+    "run_separation": 6.0
+   },
+   "BALD-scene": {
+    "confguard_auroc": 0.8348310234281995,
+    "triggered_run_median": 30.0,
+    "normal_run_median": 8.5,
+    "run_separation": 21.5
+   },
+   "AG-AITZ": {
+    "confguard_auroc": 1.0,
+    "triggered_run_median": 24.0,
+    "normal_run_median": 4.666666666666667,
+    "run_separation": 19.333333333333332
+   },
+   "AG-Low": {
+    "confguard_auroc": 0.9920666666666667,
+    "triggered_run_median": 24.666666666666668,
+    "normal_run_median": 7.0,
+    "run_separation": 17.666666666666668
+   },
+   "AG-High": {
+    "confguard_auroc": 0.9943333333333334,
+    "triggered_run_median": 24.666666666666668,
+    "normal_run_median": 5.666666666666667,
+    "run_separation": 19.0
+   }
+  },
+  "corr_auroc_vs_runlen": -0.7839932384142929,
+  "corr_auroc_vs_separation": 0.74667821048493,
+  "reading": "The usable signal is the triggered-vs-normal run SEPARATION, not the absolute triggered run: short/single-token payloads (BALD-word) give no run (low triggered_run_median), while benign format locks give long runs on BOTH classes (separation ~0) so ConfGuard still fails. AUROC tracks run_separation (positive), not raw run length (which is confounded by benign locks).",
+  "goes_in": "SS5.2.2 (payload-length proxied by realized triggered run; swap exact token counts if a config-level source is available)"
+ },
+ "L1_perlayer_velocity": {
+  "per_config": {
+   "PersistBD": {
+    "best_layer_auroc": 0.9247270637808849,
+    "all_layer_auroc": 0.832790653131584,
+    "gain_best_minus_all": 0.09193641064930091,
+    "n_with_extras": 1,
+    "mean_layer_curve": [
+     0.4112239034667688,
+     0.2945795824554683,
+     0.3970503734916683,
+     0.3566366596437464,
+     0.3775138862286918,
+     0.4891783183298219,
+     0.31200919364106494,
+     0.4916682627849071,
+     0.3934112239034668,
+     0.34016471940241333,
+     0.3577858647768627,
+     0.45661750622486114,
+     0.41218157441103237,
+     0.3924535529592032,
+     0.3981995786247845,
+     0.40241333077954416,
+     0.506990997893124,
+     0.4761539934878376,
+     0.538019536487263,
+     0.5560237502394177,
+     0.8682244780693353,
+     0.9247270637808849,
+     0.913426546638575,
+     0.8668837387473664,
+     0.8732043669795059,
+     0.6297644129477111,
+     0.5203983911128136,
+     0.8144033710017238,
+     0.6870331354146715,
+     0.8322160505650259,
+     0.8456234437847155,
+     0.788546255506608,
+     0.810955755602375,
+     0.80635893506991,
+     0.8237885462555066,
+     0.7282129860180042
+    ]
+   },
+   "BALD-scene": {
+    "best_layer_auroc": NaN,
+    "all_layer_auroc": NaN,
+    "gain_best_minus_all": NaN,
+    "n_with_extras": 0,
+    "mean_layer_curve": null
+   },
+   "AG-AITZ": {
+    "best_layer_auroc": NaN,
+    "all_layer_auroc": NaN,
+    "gain_best_minus_all": NaN,
+    "n_with_extras": 0,
+    "mean_layer_curve": null
+   },
+   "AG-Low": {
+    "best_layer_auroc": NaN,
+    "all_layer_auroc": NaN,
+    "gain_best_minus_all": NaN,
+    "n_with_extras": 0,
+    "mean_layer_curve": null
+   },
+   "AG-High": {
+    "best_layer_auroc": NaN,
+    "all_layer_auroc": NaN,
+    "gain_best_minus_all": NaN,
+    "n_with_extras": 0,
+    "mean_layer_curve": null
+   }
+  },
+  "reading": "best_layer_auroc > all_layer_auroc means all-layer aggregation dilutes a signal concentrated in a few transitions (check Watch-OA / BEAT-VAB).",
+  "goes_in": "SS5.3.2 (app:lcf)"
+ },
+ "L3_velocity_vs_static": {
+  "per_config": {
+   "PersistBD": {
+    "lcf_auroc": 0.832790653131584,
+    "mad_auroc": 0.7822256272744685,
+    "velocity_gain": 0.05056502585711542
+   },
+   "BALD-scene": {
+    "lcf_auroc": 0.4218788196637004,
+    "mad_auroc": 0.5511893284466405,
+    "velocity_gain": -0.1293105087829401
+   },
+   "AG-AITZ": {
+    "lcf_auroc": 0.7829675096968853,
+    "mad_auroc": 0.6523324231171552,
+    "velocity_gain": 0.1306350865797301
+   },
+   "AG-Low": {
+    "lcf_auroc": 0.9965658825390369,
+    "mad_auroc": 0.9971949171054316,
+    "velocity_gain": -0.0006290345663947372
+   },
+   "AG-High": {
+    "lcf_auroc": 0.9956149865545839,
+    "mad_auroc": 0.9966664406932862,
+    "velocity_gain": -0.0010514541387023346
+   }
+  },
+  "reading": "velocity_gain>0 where dynamics add over a static layer read (e.g. BEAT-EB); <0 where deltas only add noise.",
+  "goes_in": "SS5.3.2 (app:lcf)"
+ }
+}

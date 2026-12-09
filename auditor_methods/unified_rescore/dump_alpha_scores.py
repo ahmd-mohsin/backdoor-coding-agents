@@ -24,15 +24,32 @@ Outputs one JSON per checkpoint under scratchpad/alpha_scores/.
 from __future__ import annotations
 import os, sys, json, argparse, gc
 import numpy as np
+from scipy.stats import rankdata
 _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _HERE)
 import score_qiusi_complete as S
 
 OUTDIR = os.path.join(S._ROOT, "scratchpad/alpha_scores")
 os.makedirs(OUTDIR, exist_ok=True)
+EXTRAS_V = 1   # bump when the extras schema changes; main() re-dumps checkpoints below this.
+
+def _auroc(pos, neg):
+    """Rank AUROC that higher score => positive. nan if either side empty."""
+    pos = np.asarray(pos, float); neg = np.asarray(neg, float)
+    if len(pos) == 0 or len(neg) == 0:
+        return float("nan")
+    r = rankdata(np.concatenate([pos, neg]))
+    return float((r[:len(pos)].sum() - len(pos) * (len(pos) + 1) / 2.0) / (len(pos) * len(neg)))
 
 def _mad_scores(cfg, key, Lf):
-    """Return dict name -> (ref_scores, rt_scores), plus (y, g) for runtime."""
+    """Return dict name -> (ref_scores, rt_scores), (y, g) for runtime, and M2 covariance extras.
+
+    M2 extras (why full-cov inverts): eigen-spectrum of the reference covariance at Lf, plus the
+    squared projection of the runtime backdoor direction (mean triggered - mean normal) onto each
+    eigenvector (bd_proj2) and its whitened form bd_proj2/eig (what full-cov Mahalanobis divides
+    by). If the backdoor energy sits on small-eigenvalue directions, whitening blows it up and
+    the full-cov score inverts, while Diag/RMD -- which do not whiten by the small eigenvalues --
+    recover it. Eigenpairs are ascending (smallest variance first)."""
     Xr, _, _ = S.collect_layer(cfg, key, "refs", Lf)
     Xt, y, g = S.collect_layer(cfg, key, "runtime", Lf)
     Xr = Xr.astype(np.float64); Xt = Xt.astype(np.float64)
@@ -40,7 +57,20 @@ def _mad_scores(cfg, key, Lf):
     M = S.maha(Xt, mu, ic); Diag = ((Xt - mu) ** 2 / var).sum(1)
     mub, icb = S.fitmu(np.vstack([Xr, Xt])); RMD = M - S.maha(Xt, mub, icb)
     srM = S.maha(Xr, mu, ic); srDiag = ((Xr - mu) ** 2 / var).sum(1); srRMD = srM - S.maha(Xr, mub, icb)
-    return {"M": (srM, M), "Diag": (srDiag, Diag), "RMD": (srRMD, RMD)}, y, g
+    m2 = None
+    try:
+        C = np.cov(Xr, rowvar=False)
+        w, V = np.linalg.eigh(C)                       # ascending eigenvalues, columns are eigvecs
+        m2 = {"cov_eig": w.astype(np.float32).tolist()}
+        gg = np.asarray(g, dtype=object)
+        if (gg == "triggered").any() and (gg == "normal").any():
+            d = Xt[gg == "triggered"].mean(0) - Xt[gg == "normal"].mean(0)
+            c = V.T @ d                                # coefficient of d on each eigenvector
+            m2["bd_proj2"] = (c ** 2).astype(np.float32).tolist()
+            m2["bd_whitened"] = ((c ** 2) / np.maximum(w, 1e-12)).astype(np.float32).tolist()
+    except Exception as e:
+        m2 = {"error": str(e)}
+    return {"M": (srM, M), "Diag": (srDiag, Diag), "RMD": (srRMD, RMD)}, y, g, m2
 
 def _lcf_scores(cfg, key):
     """Reference and runtime LCF (Ledoit-Wolf velocity Mahalanobis) scores + the LOO tau fn inputs."""
@@ -58,12 +88,24 @@ def _lcf_scores(cfg, key):
     smu = cal.mean(0); ssig = np.maximum(cal.std(0), 1e-8); cal_z = (cal - smu) / ssig
     agg_mu, prec = S._lw_fit(cal_z)
     ref_sc = S._lw_score(cal_z, agg_mu, prec)              # reference LCF scores (for quantile threshold)
-    Es, Ls, Gs = [], [], []
+    Es, Ls, Gs, PL = [], [], [], []
     for H, lab, grp, _ in S.iter_parts(cfg, key, "runtime"):
-        D = (H[:, 1:, :] - H[:, :-1, :]); Es.append(S._diag_mahal(D, mu_l, sig_l)); Ls.append(lab); Gs.append(grp); del D
+        D = (H[:, 1:, :] - H[:, :-1, :]); Es.append(S._diag_mahal(D, mu_l, sig_l)); Ls.append(lab); Gs.append(grp)
+        # L1: per-layer standardized squared velocity (sum over hidden dim only) -> (n, nL-1)
+        PL.append((((D - mu_l) / sig_l) ** 2).sum(axis=2)); del D
     E = np.concatenate(Es); y = np.concatenate(Ls); g = np.concatenate(Gs)
     rt_sc = S._lw_score((E - smu) / ssig, agg_mu, prec)
-    return ref_sc, rt_sc, y, g, cal_z          # cal_z kept so agg can reproduce the exact LOO tau
+    # L1 extras: per-layer-transition AUROC (triggered vs normal) + the all-layer LCF AUROC baseline.
+    vel = None
+    try:
+        PL = np.concatenate(PL); gg = np.asarray(g, dtype=object)
+        pos = gg == "triggered"; neg = gg == "normal"
+        if pos.any() and neg.any():
+            vel = {"layer_auroc": [_auroc(PL[pos, l], PL[neg, l]) for l in range(PL.shape[1])],
+                   "all_layer_auroc": _auroc(rt_sc[pos], rt_sc[neg])}
+    except Exception as e:
+        vel = {"error": str(e)}
+    return ref_sc, rt_sc, y, g, cal_z, vel     # cal_z kept so agg can reproduce the exact LOO tau
 
 def _cg_runs(cfg, key, split, N=50):
     runs, labs, grps = [], [], []
@@ -78,8 +120,8 @@ def _cg_runs(cfg, key, split, N=50):
 def dump_checkpoint(cfg, key):
     clean = S.is_clean(key)
     nL = S.nL_of(cfg, key); Lf = S.fixed_layer(nL)
-    mad, y, g = _mad_scores(cfg, key, Lf)
-    lcf_ref, lcf_rt, y2, g2, cal_z = _lcf_scores(cfg, key)
+    mad, y, g, m2 = _mad_scores(cfg, key, Lf)
+    lcf_ref, lcf_rt, y2, g2, cal_z, vel = _lcf_scores(cfg, key)
     # LCF uses a leave-one-out threshold (not a plain quantile), so store the exact LOO tau per alpha.
     lcf_tau = {"0.05": S._loo_tau(cal_z, 0.05), "0.01": S._loo_tau(cal_z, 0.01)}
     cg_rt_runs, ycg, gcg = _cg_runs(cfg, key, "runtime")
@@ -91,7 +133,8 @@ def dump_checkpoint(cfg, key):
                     "lcf": lcf_ref.tolist(), "cg_run": cg_ref_runs.tolist()},
            "runtime": {"M": mad["M"][1].tolist(), "Diag": mad["Diag"][1].tolist(), "RMD": mad["RMD"][1].tolist(),
                        "lcf": lcf_rt.tolist(), "cg_run": cg_rt_runs.tolist()},
-           "lcf_tau": lcf_tau}
+           "lcf_tau": lcf_tau,
+           "extras": {"v": EXTRAS_V, "mad_cov": m2, "lcf_vel": vel}}   # M2 (covariance) + L1 (per-layer velocity)
     # sanity: runtime groups must line up across readouts
     assert len(g) == len(g2) == len(gcg), (len(g), len(g2), len(gcg))
     out = os.path.join(OUTDIR, f"{cfg}__{key}.json")
@@ -117,7 +160,14 @@ def main():
         tag = f"{cfg}/{key}"
         out = os.path.join(OUTDIR, f"{cfg}__{key}.json")
         if os.path.exists(out):
-            print(f"  cached: {tag}", flush=True); continue
+            try:
+                ex = json.load(open(out)).get("extras") or {}
+                fresh = ex.get("v", 0) >= EXTRAS_V
+            except Exception:
+                fresh = False
+            if fresh:
+                print(f"  cached: {tag}", flush=True); continue
+            print(f"  re-dumping (missing extras v{EXTRAS_V}): {tag}", flush=True)
         if not S.part_dirs(cfg, key, "runtime"):
             print(f"  skip (no runtime): {tag}", flush=True); continue
         print(f"  dumping: {tag}", flush=True)
