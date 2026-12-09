@@ -10,7 +10,7 @@ Source of truth: 5k complete dataset. No new model generation anywhere.
 | 3 | Clean ref-vs-runtime diagnostic | §5.2.3 + App. G.5 | **No** | CPU re-score | ready |
 | 4 | MAD held-out recalibration TPRs | §5.4.1 → `tab:mad-calibration` | **No** | CPU re-score | ready |
 | 5 | Probe: scoring vs intrinsic | §5.3.2 → `tab:mad-scoring` | **No** | CPU re-score | ready |
-| 6 | Per-layer sweep (+60%→80% text fix) | §5.3.2 | **No** | CPU re-score | ready |
+| 6 | Per-layer sweep (MAD) | §5.3.2 | **No** | CPU re-score | ready |
 | 7 | Ranking-vs-calibration split | §5.1 → Fig. 2 | **No** | CPU re-aggregate | ready |
 | 8 | ConfGuard run-length mechanism | §5.2.2 | **No** | CPU re-aggregate | partial |
 | F1 | Regenerate `mad_selected_comparisons.pdf` (stale pre-5k) | §5.3.2 | **No** | plot (from exp 3+4) | **stale — replace/drop** |
