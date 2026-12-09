@@ -3,6 +3,19 @@
 Each item: 2-line description, where the result goes (exact section + table/figure), status.
 Source of truth: 5k complete dataset. No new model generation anywhere.
 
+| # | Experiment | Goes in | GPU? | Compute | Status |
+|---|------------|---------|------|---------|--------|
+| 1 | α=1% operating points (ConfGuard/MAD/LCF) | §5.4.1 → Table 9 rows + Table 12 block | **No** | CPU re-score (stream 5k) | **running** |
+| 2 | MAD-Agg / MAD-Max null | §5.3.2 → Table 9 `-Agg`/`-Max` | **No** | CPU | **done** |
+| 3 | Clean ref-vs-runtime diagnostic | §5.2.3 + App. G.5 | **No** | CPU re-score | ready |
+| 4 | MAD held-out recalibration TPRs | §5.4.1 → `tab:mad-calibration` | **No** | CPU re-score | ready |
+| 5 | Probe: scoring vs intrinsic | §5.3.2 → `tab:mad-scoring` | **No** | CPU re-score | ready |
+| 6 | Per-layer sweep (+60%→80% text fix) | §5.3.2 | **No** | CPU re-score | ready |
+| 7 | Ranking-vs-calibration split | §5.1 → Fig. 2 | **No** | CPU re-aggregate | ready |
+| 8 | ConfGuard run-length mechanism | §5.2.2 | **No** | CPU re-aggregate | partial |
+
+No experiment needs a GPU: all monitor scores (MAD/LCF = numpy Mahalanobis, ConfGuard = run-length on stored probs) come from hidden states and probabilities already generated in the 5k dataset. The only cost is download bandwidth for the re-score items.
+
 ---
 
 **1. α = 1% operating points (ConfGuard, MAD, LCF)** — **RUNNING NOW**
