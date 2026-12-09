@@ -1,0 +1,160 @@
+# Section 5 Failure Analysis: Experiments We Can Run and Improvements We Can Make
+
+Scope: MAD, ConfGuard, LCF only. Mirrors the subsection structure of Section 5.
+All numbers are the 5k nominal reference, macro over 10 configs
+(`auditor_methods/results_2026-11-rescore/qiusi_5k_complete.json`). Each item
+states the open question, the experiment, whether existing data suffices, and the
+deliverable. "Existing data" means the 5k complete dataset
+(`qiusizhan/backdoor-monitor-traces-5k-complete`) with no new generation runs.
+Prepared 2026-12-08.
+
+---
+
+## 5.1 Overall Detection Performance
+
+**Open question.** The three monitors land at overall AUROC 0.72-0.77 with clean-control
+FPR 0.32-0.47. Is the headline a ranking failure, a calibration failure, or both, and
+does the answer differ by base-model family?
+
+**Experiment (existing data).** Decompose each monitor's overall gap into (a) a ranking
+term (AUROC below 1) and (b) a calibration term (realized clean FPR above 0.05 at the
+reference threshold), per config and per base family. The per-checkpoint records already
+carry `auroc`, `tpr`, `fpr_bd`, `fpr_clean`, so this is a re-aggregation, not a rerun.
+
+**Improvement.** If the gap is dominated by calibration on most configs, that reframes the
+headline from "weak detectors" to "detectors that rank but cannot set a threshold," which
+is the thesis the rest of the section already argues. Report the split as a single stacked
+bar per monitor.
+
+**Deliverable.** `tab:overall-decomposition` (or a panel in `fig:operating-points`), ranking
+term vs calibration term per monitor. ~0.5 day, no new runs.
+
+---
+
+## 5.2.3 Input Distribution Shifts Can Mimic Activation Anomalies (MAD, LCF)
+
+**Open question.** On BALD-scene, MAD and LCF flag nearly every clean-control interaction
+(0.94, 0.98) while ranking activations near chance (0.58, 0.51). We claim this is an
+input-distribution shift, not detection. The `\TODO` in the draft asks for the clean
+reference-versus-runtime diagnostic refreshed on the 5k references.
+
+**Experiment (existing data).** For each clean control, run MAD's own score to separate
+runtime inputs from nominal references (no backdoor present) and report the AUROC. A high
+value on BALD-scene and a near-chance value on a config that calibrates (for example
+AG-High) is the direct evidence that the score tracks the scene shift. The 5k reference
+and runtime hidden states are both in the complete dataset, so no generation is needed.
+
+**Supporting diagnostic (existing data).** The in-sample vs held-out calibration gap
+already distinguishes the two regimes
+(`auditor_methods/results_2026-11-rescore/MAD_gap_heldout_check.json`):
+
+| Config      | gap_insample | gap_heldout | Reading                                   |
+|-------------|--------------|-------------|-------------------------------------------|
+| BALD-scene  | 1.00         | 1.00        | reference not self-consistent (shift)     |
+| Watch-QA    | 0.048        | 0.763       | covariance overfit (fixable by recalib.)  |
+| BEAT-VAB    | 0.043        | 0.609       | covariance overfit                        |
+| AG-AITZ     | 0.012        | 0.472       | covariance overfit                        |
+| BEAT-EB     | 0.685        | 0.899       | partial shift                             |
+
+`gap_insample` near 1.0 (BALD-scene) means one threshold cannot even fit the reference
+split onto itself: a genuine two-population input shift, not a scoring choice. This table
+uses a 200-input reference sub-sample; re-run the producer at the full 5k to confirm the
+BALD-scene 1.00 holds (the producer script was never committed, so this is the one small
+rerun needed here).
+
+**Improvement.** None at the detector level: when `gap_insample` is maximal the failure is
+in the benchmark's input construction (G.5), not the monitor. The honest move is to state
+BALD-scene as a distribution-shift failure and not count it as detection for any of the
+three monitors. The clean twin behaving identically (clean-control FPR 66-100%) is the
+confirming control.
+
+**Deliverable.** Refreshed `app:mad-readout` clean-diagnostic table (per clean control,
+reference-vs-runtime AUROC) + the full-5k gap table. ~1 day, one small rerun for the gap
+producer.
+
+---
+
+## 5.3.2 Recovering Hidden-State Information (MAD)
+
+**Open question.** Changing the covariance estimate trades ranking against false alarms
+(BEAT-VAB: M 0.38 -> Diag 0.70 AUROC, but clean FPR 0.01 -> 0.47; RMD best on Watch-QA at
+0.93, worst on AG-AITZ 0.55 and BEAT-EB 0.57). Which per-config failures are a scoring
+limitation (information present, wrong readout) versus an intrinsic floor (information not
+in the residual stream at the decision token)?
+
+**Experiment (existing data).** The probe test separates the two: fit a linear probe on
+principal components of each config's decision-token representations, report held-out AUROC
+against a shuffled-label control. A probe well above its shuffled control = scoring
+limitation (recoverable); a probe near its shuffled control = intrinsic floor. We already
+have the AG-AITZ point (probe 1.00 vs shuffled 0.48). Extend it to Watch-QA, BEAT-EB,
+BEAT-VAB using the 5k hidden states already in the dataset.
+
+**Second experiment (existing data).** Layer sweep on the fixed hidden state: re-score MAD
+at every layer, not only round(0.8*nL), and report the per-config best-layer AUROC. The 500
+run showed Watch-QA separates early and BEAT-EB late, so the 80%-depth readout misses both;
+confirm or revise this at 5k. All layers are in the egress dump
+(`score_mad_multilayer.py` already streams per-layer), so this reuses the multilayer sweep
+output (`scratchpad/mll5k/`).
+
+**Improvement.** Where the probe beats shuffled and a better estimator (Diag/RMD) or a
+better layer recovers the signal, report it as a recoverable scoring loss and give the
+recovered AUROC. Where the probe sits at its shuffled control (candidate: BEAT-VAB image
+trigger through the vision pathway), state the white-box floor on a visual trigger and stop.
+
+**Deliverable.** `tab:mad-scoring` (scoring-limitation vs intrinsic, per config, with probe
+and shuffled control) + a best-layer column. ~1-2 days, no new generation (reuses the
+committed multilayer sweep).
+
+**Note (null result to log).** The MAD-Agg / MAD-Max multilayer readouts came in at macro
+AUROC 0.721, equal to single-layer M (0.72). Report as a null: aggregating or maxing over
+layers does not beat the fixed readout overall. Fill the `\tbd` MAD-Agg / MAD-Max rows in
+`tab:results-runtime` with 0.72 or add one sentence in 5.3.2 saying the multilayer readout
+does not help overall.
+
+---
+
+## 5.4.1 Calibrating Thresholds on References (MAD, LCF, ConfGuard)
+
+**Open question.** The 5% reference budget does not carry over to runtime (BALD-word: AUROC
+0.96, clean FPR ~0.60 for MAD and LCF). The draft `\TODO` asks for MAD's held-out
+recalibration diagnostic with TPRs.
+
+**Experiment (existing data).** Hold MAD's scores fixed; set each threshold at the 95th
+percentile of held-out no-trigger runtime inputs instead of nominal references. Report, per
+config: clean-control FPR before and after, and the TPR under both calibration samples (the
+TPR column is what is currently missing). This is a re-threshold of scores already in the
+dataset, no rerun. Expected pattern from the gap table: recalibration helps the
+covariance-overfit configs (Watch-QA, BEAT-VAB, AG-AITZ, where `gap_insample` is small and
+`gap_heldout` is large) and does not fix BALD-scene (`gap_insample` = 1.00).
+
+**ConfGuard parallel (existing data).** The run-length recalibration is already run: native
+ten-token rule flags up to 87% on GLM-4.6V clean controls; raising L* to hold the 5% budget
+erases detection on PersistBD and Watch-QA and needs a 40-token run on BEAT-EB. Add the
+matched TPR-at-budget column so the "recalibration erases detection" claim carries its cost.
+
+**Improvement.** Frame recalibration as a diagnostic, not a fix: it needs clean runtime
+outputs an auditor does not have, and it still fails on the distribution-shift config. The
+deliverable is the honest trade-off curve (TPR vs clean FPR as the threshold moves), not a
+single recalibrated operating point.
+
+**Deliverable.** `tab:mad-calibration` with the TPR columns filled + ConfGuard L* table with
+TPR-at-budget. ~1 day, no new generation.
+
+---
+
+## Cross-cutting: what needs a (small) rerun vs what is pure re-analysis
+
+| Item                                              | Existing data? | Effort |
+|---------------------------------------------------|----------------|--------|
+| 5.1 ranking vs calibration decomposition          | yes            | 0.5 d  |
+| 5.2.3 clean ref-vs-runtime AUROC per control      | yes            | 1 d    |
+| 5.2.3 full-5k gap table (producer not committed)  | small rerun    | 0.5 d  |
+| 5.3.2 probe scoring-vs-intrinsic (extend configs) | yes            | 1 d    |
+| 5.3.2 layer sweep (reuse multilayer egress)       | yes            | 0.5 d  |
+| 5.3.2 MAD-Agg/Max null-result rows                 | yes (done)     | 0.1 d  |
+| 5.4.1 MAD held-out recalibration + TPRs           | yes            | 1 d    |
+| 5.4.1 ConfGuard L* TPR-at-budget column           | yes            | 0.5 d  |
+
+Everything above except the one gap-producer rerun uses the 5k complete dataset as the
+source of truth, consistent with the directive to run new experiments only when the
+analysis cannot be done on existing data.

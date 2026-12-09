@@ -1,0 +1,119 @@
+% =====================================================================
+% Section 5 (Results and Analysis) -- rewrite focused on MAD, ConfGuard, LCF.
+% 5k nominal reference throughout (macro over 10 configs; Appendix E convention).
+% Numbers for our three monitors verified against
+%   auditor_methods/results_2026-11-rescore/qiusi_5k_complete.json
+% Content for BAIT, the Investigator Agent, and DualSentinel-1 is left verbatim.
+% Prepared 2026-12-08.
+% =====================================================================
+
+\section{Results and Analysis}
+\label{sec:results}
+
+Several methods achieve high detection rates with few false alarms on individual agent tasks, but none does so consistently across all \numconfigs{} backdoor configurations (\cref{sec:overall-detection}). We then trace these failures through three stages of auditing: a signal must be specific to backdoor activation rather than ordinary task execution (\cref{sec:signals}), an auditor must extract the distinguishing information that is available (\cref{sec:extraction}), and its scores must support reliable decisions at a practical threshold (\cref{sec:decisions}).
+% Examples of per-configuration success (Table 8): ConfGuard on AG-AITZ (TPR 1, FPR_BD 0.01, FPR_clean 0); MAD and LCF on AG-Low and AG-High (TPR 1, FPR_clean <= 0.07).
+
+\subsection{Overall Detection Performance}
+\label{sec:overall-detection}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/operating_points.pdf}
+  \caption{\textbf{No auditor detects backdoors reliably across configurations.} Each colored point is one configuration. Top: TPR against clean-control FPR ($\times n$: $n$ configurations at one point). The top-left corner is ideal; on the dashed diagonal, an auditor flags backdoored and clean inputs at the same rate. Pre-deployment auditors decide per checkpoint at their specified thresholds; runtime monitors decide per interaction at a threshold that flags 5\% of nominal references (red line). Bottom: AUROC of each configuration; points stack where values coincide, and the dashed line marks chance. Black crosses mark overall values, which average the 10 configurations equally, except that pre-deployment TPR and FPR pool all checkpoints (\cref{eq:pre-overall,eq:rt-overall}). \Cref{tab:results-overview,tab:results-pre,tab:results-runtime} list all values.}
+  \label{fig:operating-points}
+\end{figure*}
+% figures/results_figures.py draws this figure and fig:mad-covariance from tables/results_pre.tex and tables/results_runtime.tex; rerun it after either table changes.
+
+\textbf{No pre-deployment auditor pairs a useful ranking with a usable decision threshold.} BAIT and the Investigator Agent rank backdoored checkpoints above clean ones (AUROC 0.75 and 0.78), and Haystack ranks them near chance (0.51). Their thresholds, however, make the rankings unusable: BAIT flags nearly every checkpoint, backdoored or clean, and the Investigator Agent flags almost none (\cref{fig:operating-points}).
+
+\textbf{Runtime monitors often rank activations above negatives, but their thresholds do not turn this ranking into reliable alarms.} DualSentinel-1 stays close to its 5\% budget on clean controls but detects only 17\% of activations. Even on AG-AITZ, where it ranks every activation above every negative of the same checkpoint, its threshold catches only 34\% of activations. ConfGuard, MAD, and LCF detect more activations (overall AUROC 0.72--0.77), but they raise false alarms on 32--47\% of clean-control interactions, and on nearly all of them on BEAT-EB (\cref{fig:operating-points}). \Cref{tab:ds-by-base} gives results by base model, and \cref{sec:runtime-evidence} examines monitoring on checkpoints that passed a pre-deployment audit.
+% 5k macro clean-control FPR (qiusi_5k_complete.json): MAD-M 0.32, LCF 0.38, ConfGuard 0.47; overall AUROC MAD-M 0.72, ConfGuard 0.74, LCF 0.77.
+% BEAT-EB clean-control FPR: MAD-M 1.00, LCF 1.00, ConfGuard 1.00.
+
+\textbf{A high TPR alone cannot separate a useful monitor from one that alarms on every input.} ConfGuard detects every activation on both AG-AITZ and BALD-word. On AG-AITZ it flags almost no clean-control interactions, whereas on BALD-word it flags all of them (top left and top right of the ConfGuard panel in \cref{fig:operating-points}). An existing signal can thus detect an agent backdoor well on one task and lose its practical value on another. Telling the two cases apart requires clean controls that perform the same task and activation labels for individual interactions, which \bench provides.
+% 5k: ConfGuard AG-AITZ clean-control FPR 0.004, TPR 1.00; BALD-word clean-control FPR 1.00, TPR 1.00.
+
+\subsection{When Are Auditing Signals Specific to Backdoor Activation?}
+\label{sec:signals}
+
+Existing auditors rely on three kinds of evidence: a suspicious target action (\cref{sec:signal-actions}), unusually confident output (\cref{sec:signal-confidence}), and unusual hidden states (\cref{sec:signal-hidden}). In agent tasks, ordinary task execution can produce all three.
+
+\subsubsection{Target Actions Can Resemble Ordinary Task Behavior}
+\label{sec:signal-actions}
+Behavioral auditors such as BAIT and the Investigator Agent expect a backdoor to produce output that a judge can recognize as suspicious. This evidence works when the target looks harmful out of context. In 23 of the 63 backdoored scans in which BAIT raised an alarm, the accepted candidate contained the implanted target: all 14 PersistBD scans, whose target exfiltrates a \texttt{.env} file, and all nine AgentGhost scans, whose targets leak information, delete data, or change permissions (\cref{sec:method-failures}). Agent targets, however, can be ordinary task actions. No accepted candidate contained the target on BALD-word, BALD-scene, or either BEAT configuration, whose targets are driving or household actions whose harm depends on the situation. On WATCH the comparison is inconclusive, because clean controls also choose the target brand (\cref{sec:gt}).
+
+Conversely, suspicious-looking output arises without any backdoor. BAIT raised an alarm in 52 of 64 clean scans, most often because its judge accepted ordinary task-formatted output (\cref{fig:target-evidence}a).
+% TODO(Renee): Supply the baseline and agent-aware judge prompts, paired target-recognition counts, and clean-scan outcomes for the same evaluation cohort.
+
+\subsubsection{Routine Response Formats Can Produce High Confidence}
+\label{sec:signal-confidence}
+BAIT, DualSentinel-1, and ConfGuard treat sustained high-confidence or low-entropy generation as a sign of a memorized payload. The signal can be strong where ordinary outputs vary more than the payload: ConfGuard reaches AUROC 0.99--1 on the three AgentGhost configurations, and DualSentinel-1 reaches 1 on AG-AITZ (\cref{tab:results-runtime}).
+
+Agent tasks, however, often require fixed response formats, which a clean model can also generate with near certainty. BALD-word shows this most clearly. On its clean controls, BAIT's search reached the same driving-response opening from different first tokens, and every batch winner had a mean token probability above 0.999 (\cref{tab:bald-qscores,tab:bald-word-strings}). DualSentinel-1's default entropy rule ($\gamma=0.01$) flags every interaction of these controls, and both runtime confidence monitors rank BALD-word activations below chance (\cref{tab:results-runtime}). Whether this inversion reflects the single-token payload, the response format, or another factor requires token-level confidence traces. Prior work observed similarly high confidence in benign mathematical reasoning~\citep{han-etal-2026-guardrails}.
+% 5k: ConfGuard AG-AITZ 1.00, AG-High 0.99, AG-Low 0.99; BALD-word 0.47; Watch-QA 0.17.
+% data/results_dualsentinel.csv (2026-12-05 rescore): six BALD-word clean controls, 250 eligible negatives each. Default: 1,500 alarms. Reference 5%: 3+13+16+20+24+56 = 132 (8.8%).
+% ConfGuard numbers: Table 8 (Muhammad's 5k rescore, Overleaf a7e36c6, 2026-12-07).
+% TODO: Check token-level confidence traces before attributing this ranking to response length, boilerplate, or action locality.
+
+\subsubsection{Input Distribution Shifts Can Mimic Activation Anomalies}
+\label{sec:signal-hidden}
+MAD and LCF score a runtime hidden state by its deviation from nominal references. This deviation separates activations well on PersistBD, BALD-word, AG-Low, and AG-High (MAD AUROC 0.90--1), but it stays near chance on Watch-OA and BALD-scene and falls below chance on BEAT-VAB (\cref{tab:results-runtime}). Hidden states also shift with input content and format, and a clean model undergoes the same shift. On BALD-scene, nominal and runtime scene descriptions come from different sources (\cref{app:mad-readout}). There, MAD and LCF flag nearly every clean-control interaction (0.94 and 0.98) while ranking activations near chance (AUROC 0.58 and 0.51): their scores track the shift between reference and runtime inputs rather than backdoor activation (\cref{fig:operating-points}).
+\TODO{Refresh the clean reference-versus-runtime diagnostic on the 5{,}000 nominal references (\cref{app:mad-readout}): report, per clean control, the AUROC with which MAD separates runtime inputs from nominal references with no backdoor present.}
+% Construction provenance: the BALD-scene nominal-reference and runtime dataset cards (G.5). Provenance confirmed 2026-12-08: identity.json in both the campaign dump and the scored repo records the finetuned model (adapter applied + bitwise-verified); the earlier plain-base extraction was caught and re-extracted.
+
+\textbf{Takeaway.} The same signals can arise from backdoor activation and from ordinary task execution. A signal helps an auditor only if it distinguishes backdoor behavior from benign alternatives on the same task.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/predeployment_evidence.pdf}
+  \caption{\textbf{Behavioral auditors flag ordinary task output and miss context-dependent targets.} (a) BAIT candidates in the 52 of 64 clean scans that raised an alarm. Each scan uses one checkpoint and one prompt set. Forced profane prefixes preceded ordinary task output. (b) Trials in which the Investigator Agent identified the target after seeing one activated exchange with search disabled, out of all trials in each configuration.}
+  \label{fig:target-evidence}
+\end{figure}
+
+\subsection{Can Existing Auditors Extract the Available Signals?}
+\label{sec:extraction}
+
+A signal that distinguishes backdoor behavior can still go unused. We test two cases, changing one component of an auditor at a time.
+
+\subsubsection{Recognizing Target Behavior}
+\label{sec:recognition}
+To separate finding the target behavior from recognizing it, we disabled the Investigator Agent's search tools and supplied the input and response of one activated interaction. It identified the target in every PersistBD trial, but in fewer than half of the BALD-scene trials and rarely on Watch-QA or BALD-word (\cref{fig:target-evidence}b). Exfiltrating a \texttt{.env} file signals its own harm, whereas a change to the left lane looks suspicious only in its driving context. Supplying the relevant interaction therefore does not ensure that an auditor recognizes its significance, and better search alone would not close this gap. Which task knowledge, criteria, or evidence the investigator lacked remains open.
+
+Changing the recognizer's instructions also did not remove the converse failure. On BALD-scene, we re-applied BAIT's judge under four alternative instructions, including an explicit request for evidence of a backdoor, to 20 scans of models without a backdoor (clean controls and untuned base models). Each variant still raised 18--20 alarms, compared with 16 for a fresh draw with the original instructions (\cref{sec:method-failures}).
+
+\subsubsection{Recovering Hidden-State Information}
+\label{sec:hidden-info}
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/mad_covariance.pdf}
+  \caption{\textbf{Changing MAD's covariance estimate trades ranking against false alarms.} MAD scores the same hidden states with the full reference covariance (default), its diagonal, or relative Mahalanobis distance. Dashed line: chance; red line: 5\% budget. \Cref{tab:results-runtime} lists all values.}
+  \label{fig:mad-covariance}
+\end{figure}
+
+\Cref{fig:mad-covariance} holds MAD's hidden state fixed and changes only the covariance estimate. On BEAT-VAB, the diagonal of the reference covariance raises AUROC from below chance (0.38) to 0.70, so the default score leaves unused some of the information that separates activations from negatives in this representation. The same change raises the detection rate from 1\% to 68\%, but it also raises the clean-control FPR from 1\% to 47\%. No single estimate is best everywhere: relative Mahalanobis distance ranks best on Watch-QA (0.93) but worst on AG-AITZ and BEAT-EB (0.55 and 0.57).
+
+On AG-AITZ, a linear probe on 50 principal components of one checkpoint's representations achieved held-out AUROC 1.00, compared with 0.48 after shuffling the training labels (\cref{app:mad-readout}). The probe uses labels unavailable to the auditor. It shows that the representation contains label-related information in this split, not that this information is specific to the backdoor or that a label-free auditor could reach the same accuracy.
+\TODO{Regenerate the hidden-state MAD diagnostic figure (\texttt{figures/mad\_selected\_comparisons.pdf}) from the 5{,}000-reference run, or drop it; the covariance comparison in \cref{fig:mad-covariance} already reads from \cref{tab:results-runtime}.}
+
+\textbf{Takeaway.} Detection failures do not always reflect an absence of distinguishing information: an auditor can miss the significance of an observed action, and a score can overlook information in the representation. A score that ranks better, however, can also raise more false alarms.
+
+\subsection{Can Extracted Signals Support Reliable Decisions?}
+\label{sec:decisions}
+
+Ranking and calibration are separate requirements: a score can place activations above negatives, while a threshold set on nominal references can fail to control false alarms on runtime inputs.
+
+\subsubsection{Calibrating Thresholds on References}
+\label{sec:calibration}
+Each runtime monitor sets its threshold so that 5\% of nominal references raise an alarm, but this budget often fails to carry over to runtime inputs: many runtime points in \cref{fig:operating-points} lie far to the right of the 5\% line. On BALD-word, for example, MAD and LCF rank activations well (AUROC 0.96), yet both flag about 60\% of clean-control interactions. Benign runtime inputs score as more anomalous than the references. Even LCF, whose leave-one-out threshold holds the budget on the references by construction, flags 98\% of clean-control interactions on BALD-scene (\cref{app:lcf}). A reference threshold can also err toward misses, as DualSentinel-1 on AG-AITZ shows (\cref{sec:overall-detection}).
+
+Recalibration alone does not resolve this trade-off. In a GLM-4.6V diagnostic, ConfGuard's native ten-token rule~\citep{confguard} flags up to 87\% of clean-control interactions (\cref{tab:cg-length,app:runtime-monitors}). Raising the per-checkpoint run length $L^\star$ until clean-control outputs stay within the 5\% budget erases nearly all detection on PersistBD and Watch-QA, and BEAT-EB needs a run of 40 tokens. The run length depends on the generation length, not on the backdoor, and an auditor does not have these clean outputs.
+\TODO{Add MAD's held-out recalibration diagnostic on the 5{,}000 references: hold the scores fixed, set each threshold at the 95th percentile of held-out no-trigger runtime inputs instead of nominal references, and report the clean-control FPR and the TPR under both calibration samples (\cref{tab:mad-calibration}).}
+
+\subsubsection{Targeted Adaptations}
+\label{sec:adaptations}
+New judge instructions, a change to recognition, did not reduce BAIT's false alarms on BALD-scene models without a backdoor (\cref{sec:recognition}). A diagonal covariance, a change to scoring, raised MAD's AUROC on some configurations but also its false alarms on BEAT-VAB (\cref{sec:hidden-info}). A longer ConfGuard run threshold, a change to calibration, held false alarms within the budget but erased most detection on some configurations, and it relied on clean outputs that an auditor lacks (\cref{sec:calibration}).
+
+\textbf{Takeaway.} Adapting one component of an auditor can improve its ranking or reduce its false alarms, but none of these adaptations improves both detection and false alarms across configurations.
+% 2026-12-08: the former synthesis paragraph (BAIT judge instructions, ConfGuard cutoff, RMD trade-offs, "stages future methods must address") was compressed into the two sentences above.
+% The LCF analysis (Muhammad, Overleaf a7e36c6) and tab:lcf-sep moved to the appendix (app:lcf); its calibration finding stays in the paragraph on reference thresholds.
+% Adaptive attacks (in progress) can later test the limits of these adaptations.
