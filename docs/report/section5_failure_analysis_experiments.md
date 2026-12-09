@@ -63,7 +63,81 @@ GLM run-length data (`cgstudy/`) shows benign format locks (Watch-QA) → ConfGu
 
 ---
 
-**Currently running:** experiment 1 (α=1% full dump, all 104 checkpoints, Mac CPU, background, resumable). On completion: `agg_alpha.py --alphas 0.05,0.01` → `alpha_sweep.json` → α=1% rows into Table 9.
+**Status: COMPLETE.** Full 5k dump finished (105 checkpoints, 10 configs, all with v2 extras).
+`agg_alpha.py` and `run_failure_experiments.py` have been run; results are in
+`alpha_sweep.json` and `failure_analysis_experiments.json`. The α=5% block reproduces the
+published Table 9 **exactly** (MAD 0.628/0.277/0.320, LCF 0.637/0.249/0.383, ConfGuard(L=10)
+0.847/0.498/0.469), and MAD AUROC per config matches Table 9 cell-for-cell -- so the numbers are
+trustworthy. (Fix applied: FPR_BD is averaged over backdoored checkpoints only; including clean
+checkpoints had inflated it from 0.277 to 0.298.)
+
+---
+
+## Results (final; 5k, 105 checkpoints, macro over configs)
+
+**Exp 1 - α = 1% operating points.** All monitors drop vs α=5%: MAD 0.628/0.277/0.320 →
+**0.532/0.168/0.235**; MAD-Diag → 0.360/0.110/0.194; MAD-RMD → 0.787/0.348/0.443; LCF
+0.637/0.249/0.383 → **0.514/0.152/0.245**. ConfGuard's native L=10 rule has no α knob (identical
+0.847/0.498/0.469), so the α=1% ConfGuard row uses the reference-calibrated variant,
+ConfGuard(cal) **0.404/0.129/0.182**. AUROC is unchanged (threshold-free).
+
+**Exp 2 - MAD-Agg / MAD-Max null.** Both multilayer readouts give overall AUROC **0.72 = single-layer
+MAD**; mean/max aggregation over layers does not improve ranking. (Null result, already in Table 9.)
+
+**M2 - full-cov inversion.** Full covariance goes **below chance where Diag/RMD recover**: BEAT-VAB
+M 0.385 vs Diag 0.695 / RMD 0.646; Watch-QA M 0.602 vs Diag 0.836 / RMD 0.934. Mechanism: the
+backdoor direction holds only ~0-2% of its energy in the smallest-variance eigen-directions but
+**39-57% after whitening**, so full-cov Mahalanobis (which divides by those tiny eigenvalues) blows
+them up and inverts, while Diag/RMD do not whiten by them.
+
+**M3 - coverage gap.** Reference-vs-runtime input shift tracks the clean-control false-alarm rate
+at **r = 0.85** across configs (BALD-scene shift 0.99 / clean-FPR 0.94; BEAT-EB 0.97 / 1.00; low end
+BEAT-VAB, AG-AITZ). The MAD calibration failure is a coverage gap (runtime falls outside the
+reference manifold), not a ranking flaw.
+
+**C1 - response-format lock.** AG-* normal-run median ~5-7 (P(run≥10) ~0.01-0.12) so triggered locks
+(median ~25) stand out → AUROC ~1.0; **BALD-word and BEAT-EB lock BOTH classes** (normal median
+50 / 19, P≥10 = 1.00) leaving nothing to separate; **Watch-QA inverts** (triggered median 6 <
+normal 8). PersistBD is a true payload lock (triggered 43 vs normal 23).
+
+**C3 - when confidence is usable.** ConfGuard AUROC tracks the **triggered-vs-normal run separation
+(r = 0.89)**, not raw run length (r = 0.30). Zero/negative separation fails: BALD-word (sep 0, both
+lock at 50 → 0.47), Watch-QA (sep -2.7 → 0.17); large separation succeeds: AG-* (sep ~18-19 → ~1.0).
+Short single-token payloads give no triggered run to detect.
+
+**L1 - per-layer velocity.** A single best layer-transition **beats the all-layer LCF readout in every
+config** (gain +0.02 to +0.20): Watch-QA +0.199, BALD-scene +0.137, Watch-OA +0.122. All-layer
+aggregation dilutes a signal concentrated in a few transitions.
+
+**L3 - velocity vs static.** Velocity helps where the static single-layer read is weak - BEAT-VAB
+**+0.241**, AG-AITZ +0.131, Watch-QA +0.123, BEAT-EB +0.080 - and slightly hurts where MAD is already
+strong (BALD-scene -0.07, PersistBD -0.03). Dynamics add information exactly where the fixed-layer
+state does not.
+
+**Exp 3 - clean ref-vs-runtime diagnostic.** On clean controls (no backdoor) MAD still flags a large
+reference-vs-runtime gap for BALD-scene (0.99), BEAT-EB (0.99), Watch-OA (0.83) - pure
+input-distribution shift, not detection; BEAT-VAB and AG-* stay near chance (~0.46). Companion to M3.
+
+**Exp 4 - MAD held-out recalibration.** Calibrating the 5% threshold on held-out runtime negatives
+(not references) collapses the inflated clean-FPR to **~0.05 everywhere** (from up to 0.94-1.0), but
+TPR falls hard where the backdoor overlaps the shift (BALD-scene 1.0→0.08, Watch-OA 0.49→0.03,
+BALD-word 1.0→0.55); AG-Low/High keep TPR 1.0. Recalibration trades detection for false-alarm control.
+
+**Exp 5 - probe: scoring vs intrinsic.** A linear probe on the decision-token activations beats the
+MAD score in every config (shuffled control ~0.5), with the largest gaps where MAD fails: Watch-QA
+probe 0.99 vs MAD 0.60 (**+0.39**), BEAT-VAB 0.73 vs 0.39 (+0.35), AG-AITZ 0.98 vs 0.65 (+0.33). The
+signal is linearly present - **MAD's failures are scoring limitations, not an intrinsic floor.**
+
+**Exp 6 - per-layer MAD depth sweep.** The best single layer beats the fixed 80%-depth readout in
+every config (gain +0.02 to +0.14), and the peak layer **moves off the fixed layer**: early for
+BALD-word (L7) and BEAT-VAB (L6), late for AG-AITZ (L39) and BEAT-EB (L31). The fixed depth is a
+compromise that misses the per-config optimum.
+
+**Exp 7 - ranking vs calibration split.** Decomposing each monitor's overall gap: MAD ranking 0.277 /
+calibration 0.270 (balanced); LCF 0.226 / 0.333; **ConfGuard 0.265 / 0.419 (calibration-dominated).**
+ConfGuard's failure is mostly a calibration problem; MAD's splits evenly between ranking and calibration.
+
+**Exp 8 - ConfGuard run-length mechanism.** See C1 (same analysis; benign format locks vs payload locks).
 
 ---
 
