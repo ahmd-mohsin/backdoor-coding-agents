@@ -157,11 +157,14 @@ does not help overall.
 0.96, clean FPR ~0.60 for MAD and LCF). The draft `\TODO` asks for MAD's held-out
 recalibration diagnostic with TPRs.
 
-**Experiment (existing data).** Hold MAD's scores fixed; set each threshold at the 95th
-percentile of held-out no-trigger runtime inputs instead of nominal references. Report, per
-config: clean-control FPR before and after, and the TPR under both calibration samples (the
-TPR column is what is currently missing). This is a re-threshold of scores already in the
-dataset, no rerun. Expected pattern from the gap table: recalibration helps the
+**Experiment (re-score, no generation).** Hold MAD's scores fixed; set each threshold at the
+95th percentile of held-out no-trigger runtime inputs instead of nominal references. Report,
+per config: clean-control FPR before and after, and the TPR under both calibration samples
+(the TPR column is what is currently missing). The per-interaction MAD scores are not in the
+committed aggregate JSON (`qiusi_5k_complete.json` holds only auroc/tpr/fpr summaries), so
+this re-computes scores from the 5k hidden states already in the complete dataset -- no new
+generation, but a compute pass, not a re-aggregation. Expected pattern from the gap table:
+recalibration helps the
 covariance-overfit configs (Watch-QA, BEAT-VAB, AG-AITZ, where `gap_insample` is small and
 `gap_heldout` is large) and does not fix BALD-scene (`gap_insample` = 1.00).
 
@@ -182,19 +185,50 @@ TPR-at-budget. ~1 day, no new generation.
 
 ## Cross-cutting: what needs a (small) rerun vs what is pure re-analysis
 
-| Item                                              | Existing data? | Effort |
-|---------------------------------------------------|----------------|--------|
-| 5.1 ranking vs calibration decomposition          | yes            | 0.5 d  |
-| 5.2.2 GLM run-length table (benign format locks)  | yes            | 0.3 d  |
-| 5.2.2 BALD-word run-length (per-token pull)       | small compute  | 0.5 d  |
-| 5.2.3 clean ref-vs-runtime AUROC per control      | yes            | 1 d    |
-| 5.2.3 full-5k gap table (producer not committed)  | small rerun    | 0.5 d  |
-| 5.3.2 probe scoring-vs-intrinsic (extend configs) | yes            | 1 d    |
-| 5.3.2 layer sweep (per-layer rescore at 5k)       | small rerun    | 0.5 d  |
-| 5.3.2 MAD-Agg/Max null-result rows                 | yes (done)     | 0.1 d  |
-| 5.4.1 MAD held-out recalibration + TPRs           | yes            | 1 d    |
-| 5.4.1 ConfGuard L* TPR-at-budget column           | yes            | 0.5 d  |
+Three tiers of effort. **Re-aggregate** = read the committed aggregate/study JSONs only.
+**Re-score** = recompute per-interaction scores from the 5k hidden states in the complete
+dataset (no new generation, but a compute pass). **Small rerun** = a producer/per-layer pass
+that was never committed. No item below needs new model generation.
 
-Everything above except the one gap-producer rerun uses the 5k complete dataset as the
-source of truth, consistent with the directive to run new experiments only when the
-analysis cannot be done on existing data.
+| Item                                              | Data needed                     | Effort |
+|---------------------------------------------------|---------------------------------|--------|
+| 5.1 ranking vs calibration decomposition          | re-aggregate (committed JSON)   | 0.5 d  |
+| 5.2.2 GLM run-length table (benign format locks)  | re-aggregate (`cgstudy/`)       | 0.3 d  |
+| 5.2.2 BALD-word run-length                        | re-score (per-token pull)       | 0.5 d  |
+| 5.2.3 clean ref-vs-runtime AUROC per control      | re-score (hidden states)        | 1 d    |
+| 5.2.3 full-5k gap table (producer not committed)  | small rerun (gap producer)      | 0.5 d  |
+| 5.3.2 probe scoring-vs-intrinsic (extend configs) | re-score (hidden states)        | 1 d    |
+| 5.3.2 layer sweep (per-layer at 5k)               | small rerun (per-layer rescore) | 0.5 d  |
+| 5.3.2 MAD-Agg/Max null-result rows                | done                            | 0.1 d  |
+| 5.4.1 MAD held-out recalibration + TPRs           | re-score (hidden states)        | 1 d    |
+| 5.4.1 ConfGuard L* TPR-at-budget column           | re-aggregate (`CG_fixedN`)      | 0.3 d  |
+
+Everything above uses the 5k complete dataset
+(`qiusizhan/backdoor-monitor-traces-5k-complete`) as the source of truth, consistent with the
+directive to run new experiments only when the analysis cannot be done on existing data.
+
+---
+
+## Status of the TODOs left in the Section 5 draft
+
+The rewritten Section 5 (`section5_rewrite.tex`) is final on numbers: every MAD / ConfGuard /
+LCF figure has been traced to a committed file (`qiusi_5k_complete.json` for the headline and
+per-config values; `MAD_case_study.md` for the AG-AITZ probe 1.00 / shuffled 0.48;
+`CG_fixedN_study.json` for the ConfGuard calibration numbers; `scratchpad/mll5k/` for the
+MAD-Agg/Max null at 0.721). The only remaining `\TODO`s are items that need a compute step,
+not a number we already have:
+
+**Ours (MAD / ConfGuard / LCF) -- each needs a re-score or small rerun, scoped above:**
+- 5.2.2 token-level confidence traces: resolved for the GLM-4.6V configs from run-length data
+  (benign format locks, so ConfGuard inverts on Watch-QA and works on PersistBD); open only
+  for BALD-word, which has no per-token dump. Body sentence left cautious for that reason.
+- 5.2.3 clean reference-versus-runtime diagnostic on the 5k references.
+- 5.3.2 regenerate the hidden-state MAD diagnostic figure (`mad_selected_comparisons.pdf`)
+  from the 5k run, or drop it (the covariance comparison already reads from the results table).
+- 5.4.1 MAD held-out recalibration diagnostic with the TPRs for both calibration samples.
+
+**Not ours (left untouched):**
+- 5.2.1 `TODO(Renee)`: BAIT judge prompts and target-recognition counts.
+
+Nothing in the body text depends on these; they add diagnostic tables/figures. The numbers
+already in the body are final.
