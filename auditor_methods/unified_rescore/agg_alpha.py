@@ -52,6 +52,7 @@ def eval_ckpt(rec, alpha):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--alphas", default="0.05,0.01")
+    ap.add_argument("--out", default=os.path.join(_ROOT, "auditor_methods/results_2026-11-rescore/alpha_sweep.json"))
     a = ap.parse_args()
     alphas = [float(x) for x in a.alphas.split(",")]
     files = sorted(glob.glob(os.path.join(DUMPS, "*.json")))
@@ -60,8 +61,11 @@ def main():
     recs = defaultdict(list)
     for f in files:
         r = json.load(open(f)); recs[r["cfg"]].append(r)
+    print(f"loaded {len(files)} dumps across {len(recs)} configs: "
+          + ", ".join(f"{c}({len(v)})" for c,v in recs.items()), flush=True)
     mons = [("M","MAD"),("Diag","MAD-Diag"),("RMD","MAD-RMD"),("lcf","LCF"),
             ("cg_native","ConfGuard(L=10)"),("cg_cal","ConfGuard(cal)")]
+    result = {}
     for alpha in alphas:
         print(f"\n================  alpha = {alpha:g}  ================")
         percfg = {m: {} for m,_ in mons}
@@ -90,8 +94,14 @@ def main():
             print(f"\n{lbl}")
             for c in cells: print("   ",c)
             print(f"   OVERALL tpr={ov['tpr']:.3f} fpr_bd={ov['fpr_bd']:.3f} fpr_clean={ov['fpr_clean']:.3f}")
+            result.setdefault(f"{alpha:g}",{})[m]={
+                "per_config":{DISP.get(c,c):percfg[m][c] for c in CFG_ORDER if c in percfg[m]},
+                "overall":ov}
         if "_Lstar" in percfg:
             print("\n   ConfGuard L* per config:", {DISP.get(c,c):round(percfg['_Lstar'][c],1) for c in CFG_ORDER if c in percfg['_Lstar']})
+            result.setdefault(f"{alpha:g}",{})["_cg_Lstar"]={DISP.get(c,c):round(percfg['_Lstar'][c],1) for c in CFG_ORDER if c in percfg['_Lstar']}
+    json.dump(result, open(a.out,"w"), indent=1)
+    print(f"\nwrote {a.out}", flush=True)
 
 if __name__ == "__main__":
     main()
