@@ -53,7 +53,7 @@ Agent tasks, however, often require fixed response formats, which a clean model 
 % 5k: ConfGuard AG-AITZ 1.00, AG-High 0.99, AG-Low 0.99; BALD-word 0.47; Watch-QA 0.17.
 % data/results_dualsentinel.csv (2026-12-05 rescore): six BALD-word clean controls, 250 eligible negatives each. Default: 1,500 alarms. Reference 5%: 3+13+16+20+24+56 = 132 (8.8%).
 % ConfGuard numbers: Table 8 (Muhammad's 5k rescore, Overleaf a7e36c6, 2026-12-07).
-% TODO: Check token-level confidence traces before attributing this ranking to response length, boilerplate, or action locality.
+% Token-level check (ours, ConfGuard): run-length traces for the GLM-4.6V configs (cgstudy/*.json) confirm the response-format mechanism -- benign query-format responses lock as hard as the trigger (Watch-QA clean normal mean-run 9.5), so ConfGuard inverts where the format locks on its own (Watch-QA) and works where the payload adds a run the format does not (PersistBD 36.7 vs 9.8). BALD-word has no per-token dump (not a GLM checkpoint), so the single-token-payload-vs-boilerplate question stays open for BALD-word specifically -- the sentence above is left cautious for that reason. See section5_failure_analysis_experiments.md (5.2.2).
 
 \subsubsection{Input Distribution Shifts Can Mimic Activation Anomalies}
 \label{sec:signal-hidden}

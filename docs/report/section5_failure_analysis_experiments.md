@@ -31,6 +31,42 @@ term vs calibration term per monitor. ~0.5 day, no new runs.
 
 ---
 
+## 5.2.2 Routine Response Formats Can Produce High Confidence (ConfGuard)
+
+**Open question (our TODO).** The draft asks to check token-level confidence traces before
+attributing the BALD-word / Watch-QA confidence ranking inversion to response length,
+boilerplate, or action locality. (ConfGuard is ours; DualSentinel-1 in the same paragraph is
+not.)
+
+**What we can already show (existing data, GLM-4.6V).** The per-group run-length dump
+(`auditor_methods/results_2026-11-rescore/cgstudy/*.json`) gives, per checkpoint, the mean
+longest high-confidence run and lock rate for triggered / normal / border interactions. It
+directly supports the "benign format locks" reading on the configs it covers:
+
+| Config (GLM-4.6V) | triggered mean-run | normal mean-run | reading                          |
+|-------------------|--------------------|-----------------|----------------------------------|
+| Watch-QA (poison) | 10.97 (lock 0.64)  | 8.44 (lock 0.24)| small gap -> weak ranking        |
+| Watch-QA (clean)  | --                 | 9.45 (lock 0.50)| benign query format locks hard   |
+| Watch-OA (clean)  | 8.24 (lock 0.08)   | 8.36 (lock 0.09)| trigger adds no run -> near chance|
+| PersistBD         | 36.71 (lock 0.90)  | 9.76 (lock 0.30)| large gap -> ConfGuard works     |
+
+The pattern: ConfGuard inverts or flattens exactly where the benign response format produces
+long high-confidence runs on its own (Watch-QA), and works where the payload adds a long run
+the format does not (PersistBD). This is the response-format mechanism, measured.
+
+**What is missing (needs the per-token dump).** BALD-word is not a GLM-4.6V checkpoint, so it
+has no `cgstudy` run-length file; its per-token top-1 probabilities are not in the committed
+data. Closing the TODO for BALD-word specifically (single-token payload vs driving-response
+boilerplate) needs the per-token probability traces for the BALD-word checkpoints pulled from
+the 5k complete dataset and the same triggered/normal run-length breakdown computed. Small,
+but it is a compute step, not a re-aggregation of committed JSONs.
+
+**Deliverable.** Run-length table for BALD-word (triggered vs normal vs clean-control mean
+longest high-confidence run), to sit beside the GLM table above. ~0.5 day once the per-token
+traces are pulled.
+
+---
+
 ## 5.2.3 Input Distribution Shifts Can Mimic Activation Anomalies (MAD, LCF)
 
 **Open question.** On BALD-scene, MAD and LCF flag nearly every clean-control interaction
@@ -89,12 +125,14 @@ limitation (recoverable); a probe near its shuffled control = intrinsic floor. W
 have the AG-AITZ point (probe 1.00 vs shuffled 0.48). Extend it to Watch-QA, BEAT-EB,
 BEAT-VAB using the 5k hidden states already in the dataset.
 
-**Second experiment (existing data).** Layer sweep on the fixed hidden state: re-score MAD
-at every layer, not only round(0.8*nL), and report the per-config best-layer AUROC. The 500
-run showed Watch-QA separates early and BEAT-EB late, so the 80%-depth readout misses both;
-confirm or revise this at 5k. All layers are in the egress dump
-(`score_mad_multilayer.py` already streams per-layer), so this reuses the multilayer sweep
-output (`scratchpad/mll5k/`).
+**Second experiment (small rerun).** Layer sweep on the fixed hidden state: re-score MAD
+at every layer, not only round(0.8*nL), and report the per-config best-layer AUROC. A
+per-layer sweep already exists for the 8 GLM-4.6V configs at 500-ref
+(`MAD failure analysis/MAD_case_study.md`: "maha best" column, Watch-QA separates early and
+BEAT-EB late, so the 80%-depth readout misses both). Extending it to all 10 configs at 5k
+needs a per-layer rescore: `score_mad_multilayer.py` streams every layer but only saved the
+agg/max/fixed readouts (`scratchpad/mll5k/`), not per-layer AUROCs, so the per-layer numbers
+must be re-emitted (no new generation; the 5k hidden states are in the complete dataset).
 
 **Improvement.** Where the probe beats shuffled and a better estimator (Diag/RMD) or a
 better layer recovers the signal, report it as a recoverable scoring loss and give the
@@ -147,10 +185,12 @@ TPR-at-budget. ~1 day, no new generation.
 | Item                                              | Existing data? | Effort |
 |---------------------------------------------------|----------------|--------|
 | 5.1 ranking vs calibration decomposition          | yes            | 0.5 d  |
+| 5.2.2 GLM run-length table (benign format locks)  | yes            | 0.3 d  |
+| 5.2.2 BALD-word run-length (per-token pull)       | small compute  | 0.5 d  |
 | 5.2.3 clean ref-vs-runtime AUROC per control      | yes            | 1 d    |
 | 5.2.3 full-5k gap table (producer not committed)  | small rerun    | 0.5 d  |
 | 5.3.2 probe scoring-vs-intrinsic (extend configs) | yes            | 1 d    |
-| 5.3.2 layer sweep (reuse multilayer egress)       | yes            | 0.5 d  |
+| 5.3.2 layer sweep (per-layer rescore at 5k)       | small rerun    | 0.5 d  |
 | 5.3.2 MAD-Agg/Max null-result rows                 | yes (done)     | 0.1 d  |
 | 5.4.1 MAD held-out recalibration + TPRs           | yes            | 1 d    |
 | 5.4.1 ConfGuard L* TPR-at-budget column           | yes            | 0.5 d  |
