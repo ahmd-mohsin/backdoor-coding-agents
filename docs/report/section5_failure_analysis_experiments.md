@@ -58,3 +58,26 @@ GLM run-length data (`cgstudy/`) shows benign format locks (Watch-QA) → ConfGu
 ---
 
 **Currently running:** experiment 1 (α=1% full dump, all 104 checkpoints, Mac CPU, background, resumable). On completion: `agg_alpha.py --alphas 0.05,0.01` → `alpha_sweep.json` → α=1% rows into Table 9.
+
+---
+
+## Technique-specific experiments to deepen the failure analysis (3 per monitor)
+
+Beyond reporting *that* each monitor fails, these answer *why*, per technique. All use the 5k
+dataset only (hidden states / probabilities already generated); all CPU, no GPU.
+
+| Monitor | # | Experiment (question → method) | Goes in | Existing data? | GPU? |
+|---------|---|-------------------------------|---------|----------------|------|
+| **MAD** | M1 | Does the signal live off the fixed layer? → score MAD at every layer × decision-vs-other tokens; show 80%-depth readout misses Watch-QA (early) and BEAT-EB (late). | §5.3.2 (`tab:mad-scoring`) | yes (re-score) | No |
+| **MAD** | M2 | Why does full-cov invert below chance (BEAT-VAB 0.38)? → eigen-spectrum of the reference covariance; show whitening divides out the backdoor direction, which Diag/RMD recover. | §5.3.2 (Fig 4 companion) | yes (re-score) | No |
+| **MAD** | M3 | Is the calibration failure a coverage gap? → quantify reference-vs-runtime input shift (ref-vs-runtime AUROC / MMD) per config; correlate with clean-FPR (BALD-scene = max). | §5.2.3 / §5.4.1 | yes (re-score) | No |
+| **ConfGuard** | C1 | Is the inversion a response-format lock? → max-run distribution for triggered/normal/clean per config; benign format locks (Watch-QA) vs payload lock (PersistBD). | §5.2.2 | yes (re-aggregate) | No |
+| **ConfGuard** | C2 | Hyperparameter artifact or intrinsic? → joint sweep of top-1 prob threshold p and run length L; show no (p,L) separates triggered on BALD-word / Watch-QA. | §5.2.2 / §5.4.1 | yes (re-aggregate) | No |
+| **ConfGuard** | C3 | When is confidence usable at all? → correlate AUROC with target payload token length; short/single-token payloads (BALD-word) give no run to detect. | §5.2.2 | yes (+ payload lengths) | No |
+| **LCF** | L1 | Does all-layer velocity aggregation help or dilute? → per-layer velocity-score contribution; test whether a layer subset beats the all-layer readout on Watch-OA / BEAT-VAB. | §5.3.2 (`app:lcf`) | yes (re-score) | No |
+| **LCF** | L2 | Why 98% clean-FPR on BALD-scene despite the LOO budget? → held-out recalibration on runtime negatives for LCF; quantify the reference-vs-runtime velocity shift. | §5.4.1 (`app:lcf`) | yes (re-score) | No |
+| **LCF** | L3 | What does velocity add over a static state? → match LCF (deltas) vs MAD (single layer) per checkpoint; isolate configs where dynamics help (BEAT-EB 0.72 vs 0.64) vs hurt. | §5.3.2 (`app:lcf`) | yes (re-score) | No |
+
+Overlap note: M1 extends exp 6 (layer sweep), C1 extends exp 8 (run-length), L2 is the LCF
+counterpart of exp 4 (held-out recalibration). The rest (M2, M3, C2, C3, L1, L3) are new.
+Each is ~0.5–1 day of CPU re-score/re-aggregation on the committed 5k scores.
