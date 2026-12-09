@@ -78,7 +78,11 @@ def main():
                 for m,_ in mons:
                     tpr,fb,fc = e[m]
                     if not np.isnan(tpr): per[m]["tpr"].append(tpr)
-                    if not np.isnan(fb): per[m]["fpr_bd"].append(fb)
+                    # FPR_BD is defined over BACKDOORED checkpoints only (negatives of a backdoored
+                    # model). Clean checkpoints contribute to FPR_clean, not FPR_BD -- including their
+                    # normal-input rate here wrongly inflates FPR_BD (0.277 -> 0.298 for MAD). Matches
+                    # the paper's Table 9 exactly across all 10 configs.
+                    if not np.isnan(fb) and not rec["clean"]: per[m]["fpr_bd"].append(fb)
                     if not np.isnan(fc): per[m]["fpr_clean"].append(fc)
             for m,_ in mons:
                 percfg[m][cfg] = {k:(np.mean(v) if v else float("nan")) for k,v in per[m].items()}
