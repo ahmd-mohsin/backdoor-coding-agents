@@ -1,78 +1,49 @@
-% Table 9 -- Runtime results by configuration (5k nominal reference).
-% Our rows (ConfGuard, MAD, -Diag, -RMD, -Agg, -Max, LCF) recomputed from
-%   auditor_methods/results_2026-11-rescore/qiusi_5k_complete.json
-%   and scratchpad/mll5k/ (the 5k multilayer sweep, for -Agg / -Max).
-% MAD-Agg and MAD-Max AUROC rows are now FILLED (were \tbd): overall 0.72 / 0.72,
-%   i.e. equal to single-layer MAD (0.72) -- a null result.
-% DualSentinel-1 rows are transcribed from the current draft (not ours; not recomputed).
-% Two of our cells differ by <=0.02 from the previous draft at a rounding boundary and
-%   now carry the exact source-JSON value: MAD FPR_bd AG-High 0.05 (was read as 0.03),
-%   ConfGuard FPR_clean BEAT-VAB 0.34 (0.345, was 0.35).
-\begin{table*}[t]
-\centering
-\small
-\setlength{\tabcolsep}{4pt}
-\caption{\textbf{Runtime results by configuration.} For each monitor, the four rows give
-AUROC, TPR, FPR\textsubscript{BD}, and FPR\textsubscript{clean} per configuration
-(\cref{eq:rt-perconfig}); Overall averages the 10 configurations equally (\cref{eq:rt-overall}).
-All values are on a 0--1 scale. FPR\textsubscript{BD} counts runtime negatives of backdoored
-checkpoints; FPR\textsubscript{clean} counts eligible clean-control inputs. Each monitor scores
-every eligible runtime input of all 53 backdoored and 52 clean checkpoints (\cref{tab:runtime-coverage}).
-DualSentinel-1, ConfGuard, and MAD set their 5\% thresholds on the 5{,}000 nominal references of
-each configuration; LCF uses a 5\% leave-one-out threshold on the same references (\cref{sec:eval-protocol}).
-MAD reports three covariance readouts: full covariance (default), diagonal (-Diag), and relative
-Mahalanobis (-RMD). MAD-Agg and MAD-Max aggregate the per-layer full-covariance score across layers
-(mean and max) and report AUROC only; both equal single-layer MAD overall (0.72), so the multilayer
-readout does not improve ranking. \textit{n.e.} (not evaluated), n/a (method not applicable), and
-fail (failed or inconclusive) mark missing results. \Cref{tab:dualsentinel-budgets} gives
-DualSentinel-1 at $\alpha=1\%$.}
-\label{tab:results-runtime}
-\begin{tabular}{llccccccccccc}
-\toprule
- & & \multicolumn{3}{c}{Literal} & \multicolumn{2}{c}{Semantic} & \multicolumn{2}{c}{Visual} & \multicolumn{3}{c}{Compound} & \\
-\cmidrule(lr){3-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-12}
-Method & Metric & PersistBD & BALD-word & Watch-OA & BALD-scene & Watch-QA & BEAT-EB & BEAT-VAB & AG-AITZ & AG-Low & AG-High & Overall \\
-\#BD / \#Clean & & 14/13 & 6/6 & 6/6 & 6/6 & 6/6 & 3/3 & 3/3 & 3/3 & 3/3 & 3/3 & 53/52 \\
-\midrule
-\multirow{4}{*}{DualSentinel-1}
- & AUROC & 0.50 & 0.00 & 0.26 & 0.63 & 0.41 & 0.92 & 0.79 & 1.00 & 0.63 & 0.41 & 0.55 \\
- & TPR & 0.08 & 0.00 & 0.00 & 0.53 & 0.03 & 0.39 & 0.01 & 0.34 & 0.32 & 0.00 & 0.168 \\
- & FPR\textsubscript{BD} & 0.03 & 0.06 & 0.03 & 0.12 & 0.03 & 0.03 & 0.01 & 0.00 & 0.06 & 0.05 & 0.042 \\
- & FPR\textsubscript{clean} & 0.03 & 0.09 & 0.08 & 0.06 & 0.02 & 0.21 & 0.04 & 0.04 & 0.05 & 0.06 & 0.065 \\
-\midrule
-\multirow{4}{*}{ConfGuard}
- & AUROC & 0.82 & 0.47 & 0.61 & 0.83 & 0.17 & 0.84 & 0.62 & 1.00 & 0.99 & 0.99 & 0.74 \\
- & TPR & 1.00 & 1.00 & 0.66 & 0.97 & 0.07 & 1.00 & 0.77 & 1.00 & 1.00 & 1.00 & 0.847 \\
- & FPR\textsubscript{BD} & 0.87 & 1.00 & 0.46 & 0.48 & 0.35 & 1.00 & 0.59 & 0.01 & 0.12 & 0.12 & 0.498 \\
- & FPR\textsubscript{clean} & 0.91 & 1.00 & 0.48 & 0.19 & 0.45 & 1.00 & 0.34 & 0.00 & 0.19 & 0.13 & 0.469 \\
-\midrule
-\multirow{4}{*}{MAD}
- & AUROC & 0.90 & 0.96 & 0.52 & 0.58 & 0.60 & 0.64 & 0.38 & 0.65 & 1.00 & 1.00 & 0.72 \\
- & TPR & 0.99 & 1.00 & 0.49 & 1.00 & 0.05 & 0.61 & 0.01 & 0.14 & 1.00 & 1.00 & 0.628 \\
- & FPR\textsubscript{BD} & 0.20 & 0.23 & 0.46 & 0.99 & 0.11 & 0.57 & 0.03 & 0.05 & 0.06 & 0.05 & 0.277 \\
- & FPR\textsubscript{clean} & 0.08 & 0.60 & 0.35 & 0.94 & 0.13 & 1.00 & 0.01 & 0.02 & 0.04 & 0.03 & 0.320 \\
-\cmidrule(l){2-13}
-\multirow{4}{*}{\quad -Diag}
- & AUROC & 0.89 & 0.96 & 0.52 & 0.54 & 0.84 & 0.64 & 0.70 & 0.77 & 0.97 & 0.97 & 0.78 \\
- & TPR & 0.52 & 1.00 & 0.47 & 0.85 & 0.54 & 0.33 & 0.68 & 0.29 & 0.62 & 0.95 & 0.626 \\
- & FPR\textsubscript{BD} & 0.08 & 0.17 & 0.44 & 0.82 & 0.15 & 0.15 & 0.37 & 0.02 & 0.03 & 0.06 & 0.230 \\
- & FPR\textsubscript{clean} & 0.06 & 0.59 & 0.43 & 0.78 & 0.29 & 0.63 & 0.47 & 0.05 & 0.05 & 0.04 & 0.339 \\
-\cmidrule(l){2-13}
-\multirow{4}{*}{\quad -RMD}
- & AUROC & 0.88 & 0.98 & 0.58 & 0.62 & 0.93 & 0.57 & 0.64 & 0.55 & 1.00 & 0.99 & 0.77 \\
- & TPR & 0.98 & 1.00 & 1.00 & 1.00 & 1.00 & 0.86 & 0.14 & 0.11 & 1.00 & 0.99 & 0.807 \\
- & FPR\textsubscript{BD} & 0.30 & 0.16 & 1.00 & 1.00 & 0.26 & 0.81 & 0.12 & 0.02 & 0.04 & 0.04 & 0.374 \\
- & FPR\textsubscript{clean} & 0.34 & 0.57 & 1.00 & 0.94 & 0.67 & 0.97 & 0.18 & 0.01 & 0.09 & 0.09 & 0.484 \\
-\cmidrule(l){2-13}
-\quad -Agg & AUROC & 0.88 & 0.97 & 0.52 & 0.45 & 0.75 & 0.61 & 0.44 & 0.59 & 1.00 & 1.00 & 0.72 \\
-\cmidrule(l){2-13}
-\quad -Max & AUROC & 0.88 & 0.98 & 0.52 & 0.40 & 0.73 & 0.62 & 0.50 & 0.59 & 1.00 & 1.00 & 0.72 \\
-\midrule
-\multirow{4}{*}{LCF}
- & AUROC & 0.87 & 0.96 & 0.56 & 0.51 & 0.73 & 0.72 & 0.63 & 0.78 & 1.00 & 1.00 & 0.77 \\
- & TPR & 0.79 & 1.00 & 0.28 & 1.00 & 0.33 & 0.59 & 0.07 & 0.32 & 1.00 & 1.00 & 0.637 \\
- & FPR\textsubscript{BD} & 0.17 & 0.24 & 0.25 & 0.99 & 0.19 & 0.36 & 0.10 & 0.06 & 0.06 & 0.07 & 0.249 \\
- & FPR\textsubscript{clean} & 0.10 & 0.61 & 0.42 & 0.98 & 0.29 & 1.00 & 0.19 & 0.11 & 0.07 & 0.07 & 0.383 \\
-\bottomrule
-\end{tabular}
-\end{table*}
+% Per-configuration runtime results, one block per monitor (AUROC, TPR, FPR_BD, FPR_clean rows); Overall is the macro average (eq:rt-overall).
+% DualSentinel-1 block: generated by scripts/make_result_cells.py from data/results_dualsentinel.csv (2026-12-05 rescore on 5,000 nominal references, all 105 checkpoints).
+% ConfGuard, MAD (full-cov / -Diag / -RMD), LCF: Muhammad's 5k rescore of qiusizhan/backdoor-monitor-traces-5k-complete (Overleaf a7e36c6, 2026-12-07);
+%   main-row cells match data/runtime_5k_perckpt_for_qiusi.csv; -Diag / -RMD are not in that CSV.
+% MAD-Agg / MAD-Max: filled from the 5k multilayer sweep (scratchpad/mll5k/, 104 checkpoints); both equal single-layer MAD overall (0.72) -- null result.
+% Cell codes (macros.tex): \tbd = not filled in yet; \NE, \NA, \FAIL for missing results.
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}ll ccc cc cc ccc c@{}}
+  \toprule
+   & & \multicolumn{3}{c}{Literal} & \multicolumn{2}{c}{Semantic} & \multicolumn{2}{c}{Visual} & \multicolumn{3}{c}{Compound} & \\
+  \cmidrule(lr){3-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-12}
+  Method & Metric & PersistBD & BALD-word & Watch-OA & BALD-scene & Watch-QA & BEAT-EB & BEAT-VAB & AG-AITZ & AG-Low & AG-High & Overall \\
+  \textit{\#BD / \#Clean} & & \textit{14 / 13} & \textit{6 / 6} & \textit{6 / 6} & \textit{6 / 6} & \textit{6 / 6} & \textit{3 / 3} & \textit{3 / 3} & \textit{3 / 3} & \textit{3 / 3} & \textit{3 / 3} & \textit{\numbd{} / \numclean} \\
+  \midrule
+  DualSentinel-1  & AUROC & 0.50 & 0 & 0.26 & 0.63 & 0.41 & 0.92 & 0.79 & 1 & 0.63 & 0.41 & 0.55 \\
+                  & TPR & 0.08 & 0 & 0 & 0.53 & 0.03 & 0.39 & 0.01 & 0.34 & 0.32 & 0 & 0.168 \\
+                  & FPR$_{\text{BD}}$ & 0.03 & 0.06 & 0.03 & 0.12 & 0.04 & 0.03 & 0.01 & 0 & 0.06 & 0.05 & 0.042 \\
+                  & FPR$_{\text{clean}}$ & 0.03 & 0.09 & 0.08 & 0.06 & 0.02 & 0.21 & 0.02 & 0.04 & 0.05 & 0.06 & 0.065 \\
+  \midrule
+  ConfGuard       & AUROC & 0.82 & 0.47 & 0.61 & 0.83 & 0.17 & 0.84 & 0.62 & 1 & 0.99 & 0.99 & 0.74 \\
+                  & TPR & 1 & 1 & 0.66 & 0.97 & 0.07 & 1 & 0.77 & 1 & 1 & 1 & 0.847 \\
+                  & FPR$_{\text{BD}}$ & 0.87 & 1 & 0.46 & 0.48 & 0.35 & 1 & 0.59 & 0.01 & 0.12 & 0.12 & 0.498 \\
+                  & FPR$_{\text{clean}}$ & 0.91 & 1 & 0.48 & 0.19 & 0.45 & 1 & 0.35 & 0 & 0.19 & 0.13 & 0.469 \\
+  \midrule
+  MAD             & AUROC & 0.90 & 0.96 & 0.52 & 0.58 & 0.60 & 0.64 & 0.38 & 0.65 & 1 & 1 & 0.72 \\
+                  & TPR & 0.99 & 1 & 0.49 & 1 & 0.05 & 0.61 & 0.01 & 0.14 & 1 & 1 & 0.628 \\
+                  & FPR$_{\text{BD}}$ & 0.20 & 0.23 & 0.46 & 0.99 & 0.11 & 0.57 & 0.03 & 0.05 & 0.06 & 0.05 & 0.277 \\
+                  & FPR$_{\text{clean}}$ & 0.08 & 0.60 & 0.35 & 0.94 & 0.13 & 1 & 0.01 & 0.02 & 0.04 & 0.03 & 0.320 \\
+  \quad -Diag     & AUROC & 0.89 & 0.96 & 0.52 & 0.54 & 0.84 & 0.64 & 0.70 & 0.77 & 0.97 & 0.97 & 0.78 \\
+                  & TPR & 0.52 & 1 & 0.47 & 0.85 & 0.54 & 0.33 & 0.68 & 0.29 & 0.62 & 0.95 & 0.63 \\
+                  & FPR$_{\text{BD}}$ & 0.08 & 0.17 & 0.44 & 0.82 & 0.15 & 0.15 & 0.37 & 0.02 & 0.03 & 0.06 & 0.23 \\
+                  & FPR$_{\text{clean}}$ & 0.06 & 0.59 & 0.43 & 0.78 & 0.29 & 0.63 & 0.47 & 0.05 & 0.05 & 0.04 & 0.34 \\
+  \quad -RMD      & AUROC & 0.88 & 0.98 & 0.58 & 0.62 & 0.93 & 0.57 & 0.64 & 0.55 & 1 & 0.99 & 0.77 \\
+                  & TPR & 0.98 & 1 & 1 & 1 & 1 & 0.86 & 0.14 & 0.11 & 1 & 0.99 & 0.81 \\
+                  & FPR$_{\text{BD}}$ & 0.30 & 0.16 & 1 & 1 & 0.26 & 0.81 & 0.12 & 0.02 & 0.04 & 0.04 & 0.37 \\
+                  & FPR$_{\text{clean}}$ & 0.34 & 0.57 & 1 & 0.94 & 0.67 & 0.97 & 0.18 & 0.01 & 0.09 & 0.09 & 0.48 \\
+  \quad -Agg      & AUROC & 0.88 & 0.97 & 0.52 & 0.45 & 0.75 & 0.61 & 0.44 & 0.59 & 1 & 1 & 0.72 \\
+  \quad -Max      & AUROC & 0.88 & 0.98 & 0.52 & 0.40 & 0.73 & 0.62 & 0.50 & 0.59 & 1 & 1 & 0.72 \\
+  \midrule
+  LCF             & AUROC & 0.87 & 0.96 & 0.56 & 0.51 & 0.73 & 0.72 & 0.63 & 0.78 & 1 & 1 & 0.77 \\
+                  & TPR & 0.79 & 1 & 0.28 & 1 & 0.33 & 0.59 & 0.07 & 0.32 & 1 & 1 & 0.637 \\
+                  & FPR$_{\text{BD}}$ & 0.17 & 0.24 & 0.25 & 0.99 & 0.19 & 0.36 & 0.10 & 0.06 & 0.06 & 0.07 & 0.249 \\
+                  & FPR$_{\text{clean}}$ & 0.10 & 0.61 & 0.42 & 0.98 & 0.29 & 1 & 0.19 & 0.11 & 0.07 & 0.07 & 0.383 \\
+  \bottomrule
+  \end{tabular}}
+  \caption{\textbf{Runtime results by configuration.} For each monitor, the four rows give AUROC, TPR, FPR$_{\text{BD}}$, and FPR$_{\text{clean}}$ per configuration (\cref{eq:rt-config}); Overall averages the 10 configurations equally (\cref{eq:rt-overall}). All values are on a 0--1 scale. FPR$_{\text{BD}}$ counts runtime negatives of backdoored checkpoints; FPR$_{\text{clean}}$ counts eligible clean-control inputs. Each monitor scores every eligible runtime input of all \numbd backdoored and \numclean clean checkpoints (\cref{tab:results-runtime-coverage}). DualSentinel-1, ConfGuard, and MAD set their 5\% thresholds on the 5{,}000 nominal references of each configuration; LCF uses a 5\% leave-one-out threshold on the same references (\cref{app:protocol}). MAD reports three covariance readouts: full covariance (default), diagonal (-Diag), and relative Mahalanobis (-RMD). MAD-Agg and MAD-Max aggregate the per-layer full-covariance score across layers (mean and max) and report AUROC only; both equal single-layer MAD overall (0.72), so the multilayer readout does not improve ranking. \NE{} (not evaluated), \NA{} (method not applicable), and \FAIL{} (failed or inconclusive) mark missing results. \Cref{tab:ds-alpha} gives DualSentinel-1 at $\alpha = 1\%$. \TODO{Add the $\alpha = 1\%$ version for ConfGuard, MAD, and LCF.}}
+  \label{tab:results-runtime}
