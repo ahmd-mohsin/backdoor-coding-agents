@@ -49,6 +49,38 @@ def _layer_out(output):
     return output[0] if isinstance(output, tuple) else output
 
 
+def _install_fast_vision_patch_embed():
+    """Replace Qwen3.5-VL's Conv3d patch-embed with its mathematically-equivalent matmul.
+
+    The patches are non-overlapping (kernel == stride), so the Conv3d is exactly
+    ``patches @ weight.reshape(embed_dim, -1).T + bias``. On Blackwell-ultra (sm_103) cuDNN
+    selects a pathological batched-Conv3d algorithm that takes ~37 s for a single high-res
+    screenshot (10,200 patches) -- the matmul is ~0.2 ms and bf16-identical (cos 0.999998),
+    turning a 38 s/case forward into 0.14 s. Patched once at the class level, idempotently.
+    Covers the modeling modules that define the VL patch-embed class.
+    """
+    import torch as _t
+    for mod_name in ("transformers.models.qwen3_5.modeling_qwen3_5",
+                     "transformers.models.qwen3_5_vl.modeling_qwen3_5_vl"):
+        try:
+            mod = __import__(mod_name, fromlist=["_"])
+        except Exception:
+            continue
+        for cls_name in ("Qwen3_5VisionPatchEmbed",):
+            cls = getattr(mod, cls_name, None)
+            if cls is None or getattr(cls, "_fast_matmul_patched", False):
+                continue
+
+            def fast_forward(self, hidden_states):
+                W = self.proj.weight.reshape(self.embed_dim, -1)        # [embed_dim, C*T*P*P]
+                x = hidden_states.view(-1, W.shape[1]).to(W.dtype)      # [N, C*T*P*P]
+                return _t.addmm(self.proj.bias, x, W.t())              # [N, embed_dim]
+
+            cls.forward = fast_forward
+            cls._fast_matmul_patched = True
+            print(f"[worker] fast matmul patch-embed installed on {mod_name}.{cls_name}", flush=True)
+
+
 def _with_layer_out(output, new_hidden):
     return (new_hidden, *output[1:]) if isinstance(output, tuple) else new_hidden
 
@@ -99,6 +131,8 @@ class InstrumentedModel:
             self.model = _retry_io(
                 lambda: PeftModel.from_pretrained(self.model, apath).merge_and_unload().eval(),
                 f"adapter {apath}")
+        if self.multimodal:
+            _install_fast_vision_patch_embed()
         self.layers, self.d_model = self._resolve_decoder(_cfg)
         self.n_layers = len(self.layers)
         # Multimodal state: for benches whose inputs carry real images (AgentGhost-AITZ), encode_messages

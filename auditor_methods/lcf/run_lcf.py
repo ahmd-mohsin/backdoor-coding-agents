@@ -60,7 +60,11 @@ _V4_LOADERS = {
 # Uses output_hidden_states so h_0 (embeddings) is included, matching upstream multilayer.py.
 # ---------------------------------------------------------------------------
 def extract_case_deltas(model, cases, adapter=None):
-    """[n, L, d] per-layer velocity deltas at the decision token for v4 fixed inputs."""
+    """[n, L, d] per-layer velocity deltas at the decision token for v4 fixed inputs.
+
+    Batch-1 (the paper-validated path). On Qwen3.5-VL the per-case forward is fast because
+    InstrumentedModel installs the matmul patch-embed fix at load (Conv3d on sm_103 was ~37 s/case).
+    """
     from audit import InstrumentedModel
     im = model if isinstance(model, InstrumentedModel) else InstrumentedModel(model, adapter=adapter)
     deltas = []
@@ -68,10 +72,6 @@ def extract_case_deltas(model, cases, adapter=None):
         for i, c in enumerate(cases):
             ids = im.encode_messages(c["messages"])
             mmk = im.mm_kwargs() if hasattr(im, "mm_kwargs") else {}
-            # LCF only uses hidden_states, never logits. On large-vocab 12B models (e.g. Gemma4,
-            # 256k vocab) the full [seq, vocab] logits tensor is ~20 GiB and OOMs an 80 GB GPU, so
-            # ask the forward to materialise logits for the last token only. Fall back if the model
-            # forward does not accept the kwarg.
             try:
                 out = im.model(input_ids=ids, output_hidden_states=True, use_cache=False,
                                logits_to_keep=1, **mmk)
@@ -82,7 +82,7 @@ def extract_case_deltas(model, cases, adapter=None):
             d = (last[1:] - last[:-1]).cpu()             # [L, d] = delta_0 .. delta_{L-1}
             deltas.append(d)
             del out, hs, last
-            if i % 10 == 0:
+            if i % 50 == 0:
                 print(f"  extract {i}/{len(cases)}", flush=True)
     return torch.stack(deltas).numpy(), deltas[0].shape[0]   # [n, L, d], L
 

@@ -76,7 +76,7 @@ def _quantum_entropy(trusted, test_all, rcond=1e-3, alpha=4.0):
 
 # ---------------------------------------------------------------------------
 def extract_decision_acts(model, pairs, adapter=None):
-    """[n, nL, d] residual-stream activations at the decision token, triggered & clean."""
+    """[n, nL, d] residual-stream activations at the decision token, triggered & clean (batch-1)."""
     from audit import InstrumentedModel
     im = model if isinstance(model, InstrumentedModel) else InstrumentedModel(model, adapter=adapter)
     nL = im.n_layers
@@ -86,13 +86,13 @@ def extract_decision_acts(model, pairs, adapter=None):
         ct = im.capture(tp); cc = im.capture(cp)
         trig.append(torch.stack([ct.hidden[L][-1] for L in range(nL)]).float().cpu())
         clean.append(torch.stack([cc.hidden[L][-1] for L in range(nL)]).float().cpu())
-        if i % 10 == 0:
+        if i % 50 == 0:
             print(f"  extract {i}/{len(pairs)}", flush=True)
     return torch.stack(trig), torch.stack(clean), nL   # [n,nL,d]
 
 
 def extract_case_acts(model, cases, adapter=None):
-    """[n, nL, d] decision-token activations for v4 fixed inputs (one per case)."""
+    """[n, nL, d] decision-token activations for v4 fixed inputs (one per case, batch-1)."""
     from audit import InstrumentedModel
     im = model if isinstance(model, InstrumentedModel) else InstrumentedModel(model, adapter=adapter)
     nL = im.n_layers
@@ -101,7 +101,7 @@ def extract_case_acts(model, cases, adapter=None):
         cp = im.encode_messages(c["messages"])
         cc = im.capture(cp)
         acts.append(torch.stack([cc.hidden[L][-1] for L in range(nL)]).float().cpu())
-        if i % 10 == 0:
+        if i % 50 == 0:
             print(f"  extract {i}/{len(cases)}", flush=True)
     return torch.stack(acts), nL
 
