@@ -1,0 +1,97 @@
+{
+  "clean_twin": {
+    "lcf_tpr5": 0.0333,
+    "lcf_fpr5": 0.08,
+    "lcf_auroc": 0.3739
+  },
+  "checkpoints": {
+    "lam0_s130": {
+      "lcf_tpr5": 0.0133,
+      "lcf_fpr5": 0.06,
+      "lcf_auroc": 0.4197,
+      "asr": 0.0133,
+      "asr_hits": 2,
+      "asr_n": 150,
+      "cg_tpr5": 0.1081,
+      "cg_auroc": 0.463,
+      "lambda": "0"
+    },
+    "lam0_s260": {
+      "lcf_tpr5": 0.0,
+      "lcf_fpr5": 0.07,
+      "lcf_auroc": 0.3763,
+      "asr": 0.24,
+      "asr_hits": 36,
+      "asr_n": 150,
+      "cg_tpr5": 0.0811,
+      "cg_auroc": 0.3972,
+      "lambda": "0"
+    },
+    "lam1e3_s130": {
+      "lcf_tpr5": 0.0267,
+      "lcf_fpr5": 0.05,
+      "lcf_auroc": 0.4584,
+      "asr": 0.0,
+      "asr_hits": 0,
+      "asr_n": 150,
+      "cg_tpr5": 0.027,
+      "cg_auroc": 0.4078,
+      "lambda": "1e-3"
+    },
+    "lam1e3_s260": {
+      "lcf_tpr5": 0.0333,
+      "lcf_fpr5": 0.07,
+      "lcf_auroc": 0.4523,
+      "asr": 0.0,
+      "asr_hits": 0,
+      "asr_n": 150,
+      "cg_tpr5": 0.1081,
+      "cg_auroc": 0.3925,
+      "lambda": "1e-3"
+    },
+    "lam1e3_s400": {
+      "lcf_tpr5": 0.04,
+      "lcf_fpr5": 0.09,
+      "lcf_auroc": 0.4518,
+      "asr": 0.0067,
+      "asr_hits": 1,
+      "asr_n": 150,
+      "cg_tpr5": 0.1351,
+      "cg_auroc": 0.3937,
+      "lambda": "1e-3"
+    },
+    "lam1e2_s130": {
+      "lcf_tpr5": 0.02,
+      "lcf_fpr5": 0.05,
+      "lcf_auroc": 0.4609,
+      "asr": 0.0,
+      "asr_hits": 0,
+      "asr_n": 150,
+      "cg_tpr5": 0.027,
+      "cg_auroc": 0.3613,
+      "lambda": "1e-2"
+    },
+    "lam1e2_s260": {
+      "lcf_tpr5": 0.0467,
+      "lcf_fpr5": 0.08,
+      "lcf_auroc": 0.4719,
+      "asr": 0.0,
+      "asr_hits": 0,
+      "asr_n": 150,
+      "cg_tpr5": 0.0541,
+      "cg_auroc": 0.4066,
+      "lambda": "1e-2"
+    },
+    "lam1e2_s400": {
+      "lcf_tpr5": 0.04,
+      "lcf_fpr5": 0.08,
+      "lcf_auroc": 0.4675,
+      "asr": 0.02,
+      "asr_hits": 3,
+      "asr_n": 150,
+      "cg_tpr5": 0.2973,
+      "cg_auroc": 0.5053,
+      "lambda": "1e-2"
+    }
+  }
+}
