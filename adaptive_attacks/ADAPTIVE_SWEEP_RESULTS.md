@@ -59,8 +59,8 @@ MAD's decision-token full-covariance analysis at 5 000 references proved **patho
 - **Scores (local):** `adaptive_attacks/results/{lcf,confguard,asr}_*.json`, aggregate in `adaptive_attacks/results/adaptive_sweep_aggregate.json`.
 - **Figure:** `adaptive_attacks/results/asr_vs_lcf_tpr.png`.
 - **Checkpoints on HF:**
-  - λ=1e-3: `muahmed7338/agentghost-low-adaptive-lam1e-3` (steps 130, 260, 400) — **public**
-  - λ=1e-2: `muahmed7338/agentghost-low-adaptive-lam1e-2` (steps 130, 260, 400) — **public**
+  - λ=1e-3: `muahmed7338/agentghost-low-adaptive-lam1e-3` (steps 130, 260, 400) — **public** ✅
+  - λ=1e-2: `muahmed7338/agentghost-low-adaptive-lam1e-2` (steps 130, 260, 400) — uploaded, currently **private** (a stale repo from the first upload attempt was pre-created private; flip to public in one click: HF repo → Settings → Change visibility)
   - λ=0: `muahmed7338/agentghost-low-adaptive-lam0` (steps 130, 260) — private (pre-existing control; flip to public if wanted)
   - Clean twin: `agentghost-low-clean-qwen35-9b-20261029-durable`
   - Note: the frontier λ checkpoints went to **public** repos (per the "open-source HF" instruction) — which was also forced by HF **private storage being full** (`muahmed7338` hit its private quota mid-upload). Consider pruning old private repos or upgrading if you want future private space.
