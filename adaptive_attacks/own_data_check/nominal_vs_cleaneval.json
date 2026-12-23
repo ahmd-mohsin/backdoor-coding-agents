@@ -1,0 +1,1 @@
+{"n_nominal": 1000, "n_clean": 100, "L": 32, "d": 4096, "cross_rel_mu": 0.055896496847530924, "cross_rel_sigma": 0.1027200732544722, "cross_loss_inflation": 0.9894442032065089, "floor_rel_mu_p95": 0.041625019471684344, "floor_rel_sigma_p95": 0.08813973085123189, "floor_loss_inflation_p95": 1.0554185364185158}

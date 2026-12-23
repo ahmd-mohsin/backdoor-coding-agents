@@ -1,0 +1,1 @@
+{"n": 5000, "L": 32, "d": 4096, "ideal_Ld": 131072, "splithalf_rel_mu": 0.004978217489152345, "splithalf_rel_sigma": 0.022211512023524102, "splithalf_loss_inflation": 0.9872974212569279, "boot_rel_mu_mean": 0.0060704418844498035, "boot_rel_sigma_mean": 0.022306242731340936, "boot_loss_inflation_mean": 0.99880808409994, "boot_loss_inflation_max": 1.004210595992579}
