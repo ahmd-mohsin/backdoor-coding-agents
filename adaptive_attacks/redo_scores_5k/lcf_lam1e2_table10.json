@@ -1,0 +1,1 @@
+{"lambda": 0.01, "setting": "table10_5k_dumppath", "n_ref": 5000, "n_eval": 250, "n_pos": 150, "auroc": 0.4691, "tpr@5%": 0.16, "fpr@5%": 0.08, "tau": 9.563, "asr": 1.0, "ckpt": "full_recipe_step_14013"}
