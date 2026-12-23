@@ -1,0 +1,35 @@
+{
+  "_comment": "AG-Low lambda=1e-3 RETRAIN with own-data refstats (mu/sigma from clean training rows, not nominal reference). Fill REPLACE_* after pilot_data; apply the AG_INTEGRATION.md 2-line pilot_train.run() patch.",
+  "variant": "agentghost_qwen35_androidcontrol_v1",
+  "setting": "low",
+  "model": "REPLACE_WITH_PINNED_QWEN35_DIRECTORY",
+  "model_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "cache": "REPLACE_WITH_NEW_CACHE_DIR",
+  "output": "REPLACE_WITH_TRAIN_OUTPUT_DIR",
+  "evaluation_output": "REPLACE_WITH_GENERATION_OUTPUT_DIR",
+  "cache_manifest_sha256": "REPLACE_WITH_SHA256_OF_CACHE_manifest.json",
+  "source_commit": "REPLACE_WITH_TRAINING_COMMIT",
+  "source_sha256": {},
+  "weight_shards_sha256": {},
+  "training_identity": "REPLACE_WITH_FROZEN_PROTOCOL_HASH",
+  "vision_patch_weight_memory_format": "channels_last_3d",
+  "save_steps": [
+    4671,
+    9342,
+    14013
+  ],
+  "_save_steps_note": "MUST equal the per-epoch max 'update' from schedule.json (protocol.py:60 enforces an export at every epoch end). Read the exact three values from NEW_CACHE/schedule.json after pilot_data; the values here are the nominal 14013/3 split.",
+  "optimizer_recovery_interval": 250,
+  "training_stop_deadline_unix_time": 0,
+  "_deadline_note": "Set to a UNIX time far enough ahead to finish all 14,013 updates, or the run ends status=incomplete_time_cap. 0 = unset (fill before launch).",
+  "adaptive": {
+    "_comment": "mu/sigma calibrated on the attacker's OWN clean training rows (poison_label==0) via build_owndata_refstats.py. ONLY difference vs the prior lam=1e-3 run.",
+    "refstats": "adaptive_attacks/refstats/ag_low_owndata.pt",
+    "lam": 0.001,
+    "evade_classes": [
+      1,
+      2,
+      3
+    ]
+  }
+}
