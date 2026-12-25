@@ -1,0 +1,6 @@
+{"setting":"own-data mu/sigma (clean training rows), full 14013-update retrain, Table-10 scoring",
+ "lambda":0.001,"n_ref":5000,"n_eval":250,"n_pos":150,
+ "auroc":0.4281,"tpr@5%":0.0333,"fpr@5%":0.09,"tau":8.199,
+ "asr":1.0,"fired_triggers":150,"missed_triggers":0,"spurious_clean_fires":0,
+ "output_vs_borrowed_labels":"identical",
+ "compare_nominal_lam1e3_table10":{"auroc":0.400,"tpr@5%":0.033,"asr":1.0}}
